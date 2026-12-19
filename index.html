@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Silver Cloud — High Jewelry &amp; Bespoke Atelier</title>
+  <meta name="description" content="Silver Cloud is a bespoke fine jewelry maison. Forged in moonlight, crafted to order. High jewelry, custom commissions, and private vault delivery." />
+  <meta name="theme-color" content="#0B0C10" />
+  <meta property="og:title" content="Silver Cloud — High Jewelry &amp; Bespoke Atelier" />
+  <meta property="og:description" content="Forged in Moonlight. Crafted to Order." />
+  <meta property="og:image" content="assets/images/hero-maison.svg" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/tokens.css" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <a class="skip-link" href="#collection">Skip to collection</a>
+
+  <!-- 1. Concierge bar -->
+  <div class="concierge" role="region" aria-label="Private concierge">
+    <div class="concierge__track">
+      <span><i class="dot"></i>Complimentary armored next-day vault delivery</span>
+      <span><i class="dot"></i>Bespoke hand engraving on every commission</span>
+      <span><i class="dot"></i>Private appointments · Mayfair · Paris · New York</span>
+    </div>
+    <a class="concierge__link" href="#concierge-panel" data-open="concierge">Speak to a concierge</a>
+  </div>
+
+  <!-- 2. Header -->
+  <header class="header" id="header">
+    <div class="header__inner">
+      <button class="icon-btn header__burger" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+        <span></span><span></span>
+      </button>
+
+      <a class="brand" href="#top" aria-label="Silver Cloud home">
+        <img src="assets/images/logo-mark.svg" alt="" width="40" height="40" />
+        <span class="brand__text">
+          <span class="brand__name">Silver Cloud</span>
+          <span class="brand__sub">High Jewelry · Bespoke Atelier</span>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Primary">
+        <div class="nav__item nav__item--mega">
+          <a href="#collection" data-filter-category="high-jewelry">High Jewelry</a>
+          <div class="mega" role="region" aria-label="High jewelry menu">
+            <div class="mega__col">
+              <p class="mega__title">Collections</p>
+              <a href="#collection" data-filter-category="high-jewelry">The High Jewelry Salon</a>
+              <a href="#collection" data-filter-badge="Limited Edition">Limited Editions</a>
+              <a href="#collection" data-filter-badge="Atelier Exclusive">Atelier Exclusives</a>
+              <a href="#collection" data-filter-occasion="vault">Private Vault</a>
+            </div>
+            <div class="mega__col">
+              <p class="mega__title">By Piece</p>
+              <a href="#collection" data-filter-category="rings">Rings</a>
+              <a href="#collection" data-filter-category="necklaces">Necklaces</a>
+              <a href="#collection" data-filter-category="earrings">Earrings</a>
+              <a href="#collection" data-filter-category="bracelets">Bracelets</a>
+            </div>
+            <div class="mega__col">
+              <p class="mega__title">By Metal</p>
+              <a href="#collection" data-filter-metal="platinum">950 Platinum</a>
+              <a href="#collection" data-filter-metal="champagne">18k Champagne Gold</a>
+              <a href="#collection" data-filter-metal="white">18k White Gold</a>
+              <a href="#collection" data-filter-metal="sterling">Brushed Sterling</a>
+            </div>
+            <a class="mega__feature" href="#studio">
+              <img src="assets/images/riviere-of-stars.svg" alt="Rivière of Stars high jewelry necklace" loading="lazy" />
+              <span><em>High Jewelry</em>Rivière of Stars<small>Fourteen weeks, one master setter</small></span>
+            </a>
+          </div>
+        </div>
+        <a class="nav__item" href="#studio">Custom Studio</a>
+        <a class="nav__item" href="#collection" data-filter-category="rings">Rings</a>
+        <a class="nav__item" href="#collection" data-filter-category="necklaces">Necklaces</a>
+        <a class="nav__item" href="#collection" data-filter-category="earrings">Earrings</a>
+        <div class="nav__item nav__item--mega">
+          <a href="#occasions">Occasions</a>
+          <div class="mega mega--occasions" role="region" aria-label="Occasions menu">
+            <div class="mega__col" id="megaOccasions"></div>
+            <a class="mega__feature" href="#collection" data-filter-occasion="bridal">
+              <img src="assets/images/occasion-bridal.svg" alt="Bridal jewelry" loading="lazy" />
+              <span><em>Bridal</em>Something borrowed from the moon<small>Explore the bridal edit</small></span>
+            </a>
+          </div>
+        </div>
+        <a class="nav__item" href="#atelier">Atelier</a>
+      </nav>
+
+      <div class="header__actions">
+        <button class="icon-btn" id="searchToggle" aria-label="Search" aria-expanded="false" aria-controls="searchPanel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        </button>
+        <button class="icon-btn" id="wishlistToggle" aria-label="Open wishlist">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg>
+          <span class="count" id="wishlistCount" hidden>0</span>
+        </button>
+        <button class="icon-btn" id="bagToggle" aria-label="Open shopping bag">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 12h-11l-1-12Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+          <span class="count" id="bagCount" hidden>0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search drawer -->
+    <div class="search-panel" id="searchPanel" hidden>
+      <div class="search-panel__inner">
+        <label class="sr-only" for="searchInput">Search the collection</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" id="searchInput" placeholder="Search by piece, stone or metal — try “moonstone”" autocomplete="off" />
+        <button class="icon-btn" id="searchClose" aria-label="Close search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="search-panel__hints">
+        <span>Popular</span>
+        <button data-search-hint="sapphire">Sapphire</button>
+        <button data-search-hint="solitaire">Solitaire</button>
+        <button data-search-hint="pearl">Akoya Pearl</button>
+        <button data-search-hint="platinum">Platinum</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile navigation -->
+  <div class="mobile-nav" id="mobileNav" aria-hidden="true">
+    <div class="mobile-nav__head">
+      <span class="brand__name">Silver Cloud</span>
+      <button class="icon-btn" id="menuClose" aria-label="Close menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <nav aria-label="Mobile">
+      <a href="#collection" data-filter-category="all">All Collections</a>
+      <a href="#collection" data-filter-category="high-jewelry">High Jewelry</a>
+      <a href="#studio">Custom Studio</a>
+      <a href="#collection" data-filter-category="rings">Rings</a>
+      <a href="#collection" data-filter-category="necklaces">Necklaces</a>
+      <a href="#collection" data-filter-category="earrings">Earrings</a>
+      <a href="#collection" data-filter-category="bracelets">Bracelets</a>
+      <a href="#occasions">Occasions</a>
+      <a href="#atelier">The Atelier</a>
+      <a href="#registry">Private Client Registry</a>
+    </nav>
+    <p class="mobile-nav__foot">Forged in Moonlight. Crafted to Order.</p>
+  </div>
+
+  <main id="top">
+    <!-- 3. Hero -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <div class="hero__stars" aria-hidden="true"></div>
+      <div class="hero__copy">
+        <p class="eyebrow eyebrow--gold reveal">Maison Silver Cloud · Est. in Moonlight</p>
+        <h1 id="heroTitle" class="hero__title reveal">Forged in <em>Moonlight.</em><br />Crafted to <em>Order.</em></h1>
+        <p class="hero__lede reveal">A private atelier for bespoke fine jewelry. Each Silver Cloud creation is drawn by hand, set by a single master jeweller, and delivered by armored courier in a velvet-lined coffret.</p>
+        <div class="hero__cta reveal">
+          <a class="btn btn--gold" href="#collection">Explore the Collection</a>
+          <a class="btn btn--ghost" href="#studio">Commission a Bespoke Piece</a>
+        </div>
+        <dl class="hero__stats reveal">
+          <div><dt>One of one</dt><dd>Every commission made to order</dd></div>
+          <div><dt>GIA</dt><dd>Certified gemstones</dd></div>
+          <div><dt>Next day</dt><dd>Armored vault delivery</dd></div>
+        </dl>
+      </div>
+      <div class="hero__art reveal">
+        <div class="hero__frame">
+          <img src="assets/images/hero-maison.svg" alt="Silver Cloud high jewelry beneath a full moon: sapphire solitaire, moonstone halo pendant and emerald drop earrings" width="1400" height="1600" fetchpriority="high" />
+        </div>
+        <div class="hero__card">
+          <span class="eyebrow">Now Commissioning</span>
+          <strong>The Celestial Suite</strong>
+          <small>Private viewing by appointment</small>
+        </div>
+      </div>
+      <a class="hero__scroll" href="#occasions" aria-label="Scroll to occasions"><span></span></a>
+    </section>
+
+    <!-- 4. Occasions -->
+    <section class="occasions section" id="occasions" aria-labelledby="occasionsTitle">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">Shop by Occasion</p>
+          <h2 id="occasionsTitle">For the moments<br /><em>worth keeping forever</em></h2>
+          <p class="section__sub">Choose the occasion and our curators will present the pieces made for it.</p>
+        </div>
+        <div class="occasion-strip" id="occasionStrip"></div>
+      </div>
+    </section>
+
+    <!-- 5. Catalog -->
+    <section class="collection section" id="collection" aria-labelledby="collectionTitle">
+      <div class="container">
+        <div class="section__head section__head--row">
+          <div>
+            <p class="eyebrow">The Collection</p>
+            <h2 id="collectionTitle">Curated <em>Creations</em></h2>
+          </div>
+          <p class="section__sub">Sixteen signature designs, each made to order in the metal and stone of your choosing.</p>
+        </div>
+
+        <div class="toolbar">
+          <div class="chips" id="categoryChips" role="group" aria-label="Filter by category"></div>
+          <div class="toolbar__right">
+            <button class="btn btn--outline btn--sm" id="filterToggle" aria-expanded="false" aria-controls="filterPanel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+              Refine <span id="activeFilterCount" class="pill" hidden>0</span>
+            </button>
+            <label class="sort">
+              <span>Sort</span>
+              <select id="sortSelect">
+                <option value="featured">Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="newest">Newest</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="filters" id="filterPanel" hidden>
+          <div class="filters__group">
+            <p class="filters__label">Occasion</p>
+            <div class="filters__options" id="occasionFilters"></div>
+          </div>
+          <div class="filters__group">
+            <p class="filters__label">Metal</p>
+            <div class="filters__options" id="metalFilters"></div>
+          </div>
+          <div class="filters__group">
+            <p class="filters__label">Price</p>
+            <div class="filters__options" id="priceFilters"></div>
+          </div>
+          <button class="link-btn" id="clearFilters">Clear all</button>
+        </div>
+
+        <div class="results-bar">
+          <p id="resultsCount" aria-live="polite"></p>
+          <div class="active-tags" id="activeTags"></div>
+        </div>
+
+        <div class="grid" id="productGrid"></div>
+        <div class="empty" id="emptyState" hidden>
+          <p class="eyebrow">Nothing in the vault matches</p>
+          <h3>Let us make it for you</h3>
+          <p>Our atelier can create a piece to your exact vision.</p>
+          <div class="empty__actions">
+            <button class="btn btn--outline" id="emptyClear">Reset filters</button>
+            <a class="btn btn--gold" href="#studio">Open the Custom Studio</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Bespoke Custom Studio -->
+    <section class="studio section" id="studio" aria-labelledby="studioTitle">
+      <div class="container studio__layout">
+        <div class="studio__preview">
+          <div class="studio__stage" id="studioStage" aria-live="polite"></div>
+          <div class="studio__plaque">
+            <span class="eyebrow eyebrow--gold">Your Commission</span>
+            <h3 id="studioName">The Solitaire Ring</h3>
+            <p id="studioSpec">950 Platinum · Moonstone · Polished</p>
+            <p class="studio__engrave" id="studioEngrave" hidden></p>
+          </div>
+        </div>
+        <div class="studio__panel">
+          <p class="eyebrow eyebrow--gold">Bespoke Custom Studio</p>
+          <h2 id="studioTitle">Design a piece<br /><em>that exists only for you</em></h2>
+          <p class="studio__intro">Five decisions, one singular jewel. Your design is reviewed by our head jeweller before a single gram of metal is cast.</p>
+
+          <ol class="steps" id="studioSteps">
+            <li class="step" data-step="silhouette">
+              <div class="step__head"><span class="step__num">01</span><span class="step__title">Silhouette</span><span class="step__value" data-value-for="silhouette"></span></div>
+              <div class="option-grid option-grid--4" data-option="silhouette"></div>
+            </li>
+            <li class="step" data-step="metal">
+              <div class="step__head"><span class="step__num">02</span><span class="step__title">Precious Metal</span><span class="step__value" data-value-for="metal"></span></div>
+              <div class="option-grid option-grid--4" data-option="metal"></div>
+            </li>
+            <li class="step" data-step="gem">
+              <div class="step__head"><span class="step__num">03</span><span class="step__title">Center Gemstone</span><span class="step__value" data-value-for="gem"></span></div>
+              <div class="option-grid option-grid--5" data-option="gem"></div>
+            </li>
+            <li class="step" data-step="finish">
+              <div class="step__head"><span class="step__num">04</span><span class="step__title">Band &amp; Setting Finish</span><span class="step__value" data-value-for="finish"></span></div>
+              <div class="option-grid option-grid--3" data-option="finish"></div>
+            </li>
+            <li class="step" data-step="inscription">
+              <div class="step__head"><span class="step__num">05</span><span class="step__title">Inscription</span><span class="step__value" data-value-for="inscription"></span></div>
+              <div class="engrave-field">
+                <label class="sr-only" for="studioInscription">Custom inscription</label>
+                <input type="text" id="studioInscription" maxlength="24" placeholder="e.g. For E., under the same moon" />
+                <span class="counter"><span id="studioInscriptionCount">0</span>/24</span>
+              </div>
+              <p class="step__note">Hand engraved by our master engraver · complimentary</p>
+            </li>
+          </ol>
+
+          <div class="studio__summary">
+            <div><span>Bespoke price</span><strong id="studioPrice">$0</strong></div>
+            <div><span>Estimated crafting</span><strong id="studioTimeline">—</strong></div>
+            <button class="btn btn--gold" id="studioAdd">Add Bespoke Creation to Bag</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Lookbook / craftsmanship -->
+    <section class="atelier section" id="atelier" aria-labelledby="atelierTitle">
+      <div class="container">
+        <div class="section__head">
+          <p class="eyebrow">The Maison</p>
+          <h2 id="atelierTitle">An atelier where<br /><em>patience is a material</em></h2>
+        </div>
+        <div class="lookbook">
+          <figure class="lookbook__item lookbook__item--tall reveal">
+            <img src="assets/images/lookbook-craft.svg" alt="A pavé diamond ring crafted in the Silver Cloud atelier" loading="lazy" />
+            <figcaption><span>01 · Craft</span><strong>One jeweller, one jewel</strong><p>Each commission is entrusted to a single master from first sketch to final polish.</p></figcaption>
+          </figure>
+          <figure class="lookbook__item reveal">
+            <img src="assets/images/lookbook-stones.svg" alt="A pear-cut Ceylon sapphire pendant" loading="lazy" />
+            <figcaption><span>02 · Stones</span><strong>Sourced by eye</strong><p>Sapphires from Ceylon, emeralds from Colombia, moonstones chosen for their blue fire.</p></figcaption>
+          </figure>
+          <figure class="lookbook__item reveal">
+            <img src="assets/images/lookbook-coffret.svg" alt="Velvet-lined Silver Cloud presentation coffret" loading="lazy" />
+            <figcaption><span>03 · Presentation</span><strong>The velvet coffret</strong><p>Every piece arrives in a hand-lacquered coffret lined with midnight velvet.</p></figcaption>
+          </figure>
+          <blockquote class="lookbook__quote reveal">
+            <p>“We do not make jewelry for a season. We make the piece someone will one day pass down.”</p>
+            <footer>— The Silver Cloud Atelier</footer>
+          </blockquote>
+        </div>
+
+        <div class="pillars" id="pillars">
+          <article class="pillar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 8h20l8 10-18 22L6 18l8-10Z"/><path d="M6 18h36M14 8l4 10 6 22 6-22 4-10M18 18l6-10 6 10"/></svg><h3>GIA-Certified Stones</h3><p>Every diamond and gemstone over 0.5 ct arrives with independent certification.</p></article>
+          <article class="pillar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42S8 32 8 20a8 8 0 0 1 16-4 8 8 0 0 1 16 4c0 12-16 22-16 22Z"/><path d="M18 24h12"/></svg><h3>Lifetime Atelier Care</h3><p>Complimentary cleaning, polishing, re-tipping and resizing for the life of your piece.</p></article>
+          <article class="pillar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 18h32v22H8z"/><path d="M6 12h36v6H6zM24 12v28"/></svg><h3>Velvet-Lined Coffret</h3><p>Hand-lacquered presentation box, certificate of origin and a sealed wax note.</p></article>
+          <article class="pillar"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 40 12v11c0 9-6.6 16-16 19C14.6 39 8 32 8 23V12l16-6Z"/><path d="m17 24 5 5 9-10"/></svg><h3>Insured Armored Courier</h3><p>Fully insured, signature-only delivery by private armored courier, next day.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Press & testimonials -->
+    <section class="press section" aria-labelledby="pressTitle">
+      <div class="container">
+        <p class="eyebrow eyebrow--center">As Seen In · Portfolio Brand Showcase</p>
+        <h2 id="pressTitle" class="sr-only">Press and client words</h2>
+        <div class="press__logos" aria-label="Editorial mentions (illustrative)">
+          <span>VOGUE</span><span>Harper's BAZAAR</span><span>TATLER</span><span>Robb Report</span><span>ELLE</span>
+        </div>
+        <div class="quotes">
+          <figure class="quote"><div class="stars" aria-label="Five stars">✦✦✦✦✦</div><blockquote>“A maison that understands restraint is the ultimate luxury — moonlight made wearable.”</blockquote><figcaption>Vogue · illustrative editorial quote</figcaption></figure>
+          <figure class="quote"><div class="stars" aria-label="Five stars">✦✦✦✦✦</div><blockquote>“The bespoke studio feels less like shopping and more like being received by a private jeweller.”</blockquote><figcaption>Harper's Bazaar · illustrative editorial quote</figcaption></figure>
+          <figure class="quote"><div class="stars" aria-label="Five stars">✦✦✦✦✦</div><blockquote>“Silver Cloud's heirloom pieces are destined to become the stories families tell.”</blockquote><figcaption>Tatler · illustrative editorial quote</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. Private Client Registry -->
+    <section class="registry section" id="registry" aria-labelledby="registryTitle">
+      <div class="container registry__inner">
+        <div>
+          <p class="eyebrow eyebrow--gold">Private Client Registry</p>
+          <h2 id="registryTitle">Be the first to see<br /><em>what the moon reveals</em></h2>
+          <p>Invitations to private viewings, first access to limited editions, and a personal introduction to your dedicated jeweller.</p>
+        </div>
+        <form class="registry__form" id="registryForm" novalidate>
+          <div class="field-row">
+            <label class="field"><span>Name</span><input type="text" name="name" autocomplete="name" placeholder="Your name" required /></label>
+            <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" placeholder="you@example.com" required /></label>
+          </div>
+          <label class="check"><input type="checkbox" name="appointment" /> <span>I would also like to request a private appointment</span></label>
+          <button class="btn btn--gold" type="submit">Join the Registry</button>
+          <p class="form-msg" id="registryMsg" role="status" aria-live="polite"></p>
+        </form>
+        <div class="registry__success" id="registrySuccess" hidden>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="m15 24 6 6 12-13"/></svg>
+          <h3>Welcome to the Registry</h3>
+          <p id="registrySuccessText">Your invitation is on its way.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer__grid">
+      <div class="footer__brand">
+        <img src="assets/images/logo-mark.svg" alt="" width="48" height="48" />
+        <span class="brand__name">Silver Cloud</span>
+        <p>Forged in Moonlight. Crafted to Order.</p>
+      </div>
+      <div><h3>Collections</h3><a href="#collection" data-filter-category="high-jewelry">High Jewelry</a><a href="#collection" data-filter-category="rings">Rings</a><a href="#collection" data-filter-category="necklaces">Necklaces</a><a href="#collection" data-filter-category="earrings">Earrings</a><a href="#studio">Custom Studio</a></div>
+      <div><h3>Client Care</h3><a href="#concierge-panel" data-open="concierge">Private Concierge</a><a href="#pillars">Lifetime Atelier Care</a><a href="#pillars">Vault Delivery</a><a href="#registry">Book an Appointment</a></div>
+      <div><h3>The Maison</h3><a href="#atelier">Our Craft</a><a href="#occasions">Occasions</a><a href="https://github.com/natalia-79/silver-cloud-jewelry">GitHub Repository</a></div>
+    </div>
+    <div class="container footer__bottom">
+      <p>© 2026 Silver Cloud Jewelry. A design portfolio concept — products, prices, press quotes and orders are illustrative.</p>
+      <p>Mayfair · Paris · New York</p>
+    </div>
+  </footer>
+
+  <!-- Quick view modal -->
+  <div class="modal" id="quickView" role="dialog" aria-modal="true" aria-labelledby="qvTitle" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__panel qv">
+      <button class="icon-btn modal__close" data-close aria-label="Close quick view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div class="qv__media"><img id="qvImage" src="assets/images/lunaria-solitaire.svg" alt="" /><span class="badge" id="qvBadge"></span></div>
+      <div class="qv__body">
+        <p class="eyebrow" id="qvCategory"></p>
+        <h2 id="qvTitle"></h2>
+        <p class="qv__price" id="qvPrice"></p>
+        <p class="qv__desc" id="qvDesc"></p>
+        <dl class="specs" id="qvSpecs"></dl>
+
+        <div class="qv__option"><p class="filters__label">Metal</p><div class="swatches" id="qvMetals"></div></div>
+        <div class="qv__option" id="qvSizeWrap"><label class="filters__label" for="qvSize" id="qvSizeLabel">Ring size</label><select id="qvSize"></select></div>
+        <div class="qv__option">
+          <label class="filters__label" for="qvEngrave">Bespoke engraving <small>(optional, complimentary)</small></label>
+          <div class="engrave-field"><input type="text" id="qvEngrave" maxlength="20" placeholder="Initials, a date, a few words" /><span class="counter"><span id="qvEngraveCount">0</span>/20</span></div>
+          <div class="engrave-preview" id="qvEngravePreview" aria-live="polite"><span>Your engraving</span><em></em></div>
+        </div>
+        <div class="qv__actions">
+          <div class="qty" aria-label="Quantity"><button type="button" id="qvMinus" aria-label="Decrease quantity">−</button><span id="qvQty">1</span><button type="button" id="qvPlus" aria-label="Increase quantity">+</button></div>
+          <button class="btn btn--gold" id="qvAdd">Add to Bag</button>
+          <button class="icon-btn icon-btn--border" id="qvWish" aria-label="Save to wishlist" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/></svg></button>
+        </div>
+        <p class="qv__delivery"><i class="dot"></i> Complimentary armored next-day vault delivery · Made to order</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Concierge modal -->
+  <div class="modal" id="conciergeModal" role="dialog" aria-modal="true" aria-labelledby="conciergeTitle" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__panel modal__panel--sm" id="concierge-panel">
+      <button class="icon-btn modal__close" data-close aria-label="Close concierge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <p class="eyebrow eyebrow--gold">Private Concierge</p>
+      <h2 id="conciergeTitle">At your service,<br /><em>day or night</em></h2>
+      <ul class="concierge-list">
+        <li><strong>Armored next-day vault delivery</strong><span>Complimentary on every order, signature required.</span></li>
+        <li><strong>Bespoke engraving</strong><span>Hand engraved in our atelier, up to 24 characters.</span></li>
+        <li><strong>Private appointments</strong><span>Mayfair, Paris and New York salons, or a virtual consultation.</span></li>
+      </ul>
+      <a class="btn btn--gold" href="#registry" data-close>Request an Appointment</a>
+    </div>
+  </div>
+
+  <!-- Drawers -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+
+  <aside class="drawer" id="bagDrawer" role="dialog" aria-modal="true" aria-labelledby="bagTitle" aria-hidden="true">
+    <div class="drawer__head"><h2 id="bagTitle">Your Bag <span id="bagHeadCount"></span></h2><button class="icon-btn" data-close-drawer aria-label="Close bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="drawer__body" id="bagItems"></div>
+    <div class="drawer__foot" id="bagFoot">
+      <div class="totals"><span>Subtotal</span><strong id="bagSubtotal">$0</strong></div>
+      <div class="totals totals--muted"><span>Armored vault delivery</span><span>Complimentary</span></div>
+      <button class="btn btn--gold btn--block" id="checkoutBtn">Proceed to Checkout</button>
+      <p class="drawer__note">Each piece is made to order and insured in transit.</p>
+    </div>
+  </aside>
+
+  <aside class="drawer" id="wishlistDrawer" role="dialog" aria-modal="true" aria-labelledby="wishlistTitle" aria-hidden="true">
+    <div class="drawer__head"><h2 id="wishlistTitle">Wishlist <span id="wishHeadCount"></span></h2><button class="icon-btn" data-close-drawer aria-label="Close wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="drawer__body" id="wishlistItems"></div>
+  </aside>
+
+  <!-- Checkout -->
+  <div class="modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__panel checkout">
+      <button class="icon-btn modal__close" data-close aria-label="Close checkout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div class="checkout__main">
+        <p class="eyebrow eyebrow--gold">Secure Checkout</p>
+        <h2 id="checkoutTitle">Vault Delivery</h2>
+        <ol class="checkout__steps" id="checkoutSteps">
+          <li data-cstep="1" class="is-active"><span>1</span>Delivery</li>
+          <li data-cstep="2"><span>2</span>Gift Note</li>
+          <li data-cstep="3"><span>3</span>Review</li>
+        </ol>
+
+        <form id="checkoutForm" novalidate>
+          <fieldset class="cstep" data-cstep="1">
+            <legend class="sr-only">Delivery details</legend>
+            <div class="field-row">
+              <label class="field"><span>First name</span><input name="firstName" autocomplete="given-name" required /></label>
+              <label class="field"><span>Last name</span><input name="lastName" autocomplete="family-name" required /></label>
+            </div>
+            <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" required /></label>
+            <label class="field"><span>Delivery address</span><input name="address" autocomplete="street-address" required /></label>
+            <div class="field-row">
+              <label class="field"><span>City</span><input name="city" autocomplete="address-level2" required /></label>
+              <label class="field"><span>Postcode</span><input name="postcode" autocomplete="postal-code" required /></label>
+            </div>
+            <p class="filters__label">Delivery method</p>
+            <div class="delivery-methods">
+              <label class="radio-card"><input type="radio" name="method" value="vault" checked /><span><strong>Armored Vault Delivery</strong><small>Next day · signature &amp; ID required · Complimentary</small></span></label>
+              <label class="radio-card"><input type="radio" name="method" value="salon" /><span><strong>Salon Collection</strong><small>Collect in person from Mayfair, Paris or New York · Complimentary</small></span></label>
+              <label class="radio-card"><input type="radio" name="method" value="whiteglove" /><span><strong>White-Glove Presentation</strong><small>Courier presents your coffret with champagne · $250</small></span></label>
+            </div>
+            <p class="filters__label">Choose your delivery date</p>
+            <div class="date-picker" id="datePicker" role="radiogroup" aria-label="Delivery date"></div>
+            <p class="form-msg" data-error-for="1" role="alert"></p>
+            <div class="cstep__nav"><span></span><button type="button" class="btn btn--gold" data-next="2">Continue to Gift Note</button></div>
+          </fieldset>
+
+          <fieldset class="cstep" data-cstep="2" hidden>
+            <legend class="sr-only">Gift note</legend>
+            <label class="check"><input type="checkbox" name="isGift" id="isGift" checked /> <span>This is a gift — include a complimentary handwritten velvet note</span></label>
+            <div id="giftFields">
+              <label class="field"><span>Recipient's name</span><input name="recipient" maxlength="40" placeholder="For…" /></label>
+              <label class="field"><span>Your message</span><textarea name="giftMessage" id="giftMessage" maxlength="180" rows="4" placeholder="Written by hand on velvet-edged card…"></textarea><span class="counter counter--block"><span id="giftCount">0</span>/180</span></label>
+              <div class="note-preview" id="notePreview"><span class="note-preview__to"></span><em></em><span class="note-preview__seal">SC</span></div>
+            </div>
+            <div class="cstep__nav"><button type="button" class="link-btn" data-back="1">Back</button><button type="button" class="btn btn--gold" data-next="3">Review Order</button></div>
+          </fieldset>
+
+          <fieldset class="cstep" data-cstep="3" hidden>
+            <legend class="sr-only">Review</legend>
+            <div class="review" id="reviewDetails"></div>
+            <label class="check"><input type="checkbox" name="terms" required /> <span>I understand this is a portfolio demonstration and no payment will be taken.</span></label>
+            <p class="form-msg" data-error-for="3" role="alert"></p>
+            <div class="cstep__nav"><button type="button" class="link-btn" data-back="2">Back</button><button type="submit" class="btn btn--gold">Place Order</button></div>
+          </fieldset>
+        </form>
+
+        <div class="confirm" id="orderConfirm" hidden>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="m20 33 8 8 16-18"/></svg>
+          <p class="eyebrow eyebrow--gold">Order Confirmed</p>
+          <h3>Thank you, <span id="confirmName"></span></h3>
+          <p>Your commission <strong id="confirmOrder"></strong> has been received by the atelier. A confirmation has been prepared for <span id="confirmEmail"></span>.</p>
+          <dl class="confirm__meta" id="confirmMeta"></dl>
+          <button class="btn btn--gold" data-close>Return to the Maison</button>
+        </div>
+      </div>
+      <aside class="checkout__summary">
+        <h3>Order Summary</h3>
+        <div id="checkoutItems"></div>
+        <div class="totals"><span>Subtotal</span><strong id="coSubtotal">$0</strong></div>
+        <div class="totals totals--muted"><span>Delivery</span><span id="coDelivery">Complimentary</span></div>
+        <div class="totals totals--grand"><span>Total</span><strong id="coTotal">$0</strong></div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
