@@ -1,0 +1,54 @@
+/* Silver Cloud — design tokens */
+:root {
+  /* Palette */
+  --obsidian: #0B0C10;
+  --obsidian-2: #121319;
+  --obsidian-3: #1A1C24;
+  --velvet: #1E1A24;
+  --ivory: #FAF8F5;
+  --ivory-2: #F3EFE8;
+  --gold: #C5A46D;
+  --gold-light: #E3CB9C;
+  --gold-deep: #9A7B45;
+  --silver: #C9D0DA;
+  --silver-light: #E6EAEF;
+  --mist: #EAECEF;
+  --ink: #16171C;
+  --ink-soft: #4B4E58;
+  --muted: #8A8E99;
+  --line: rgba(197, 164, 109, 0.28);
+  --line-dark: rgba(201, 208, 218, 0.14);
+  --success: #7FB58E;
+  --danger: #C9706A;
+
+  /* Type */
+  --font-display: "Cormorant Garamond", "Times New Roman", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tracking-wide: 0.28em;
+  --tracking-mid: 0.16em;
+
+  /* Rhythm */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 7rem;
+  --container: 1320px;
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+
+  /* Shape & depth */
+  --radius-sm: 2px;
+  --radius: 4px;
+  --radius-lg: 10px;
+  --shadow-soft: 0 20px 60px -30px rgba(11, 12, 16, 0.45);
+  --shadow-deep: 0 40px 90px -40px rgba(0, 0, 0, 0.75);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 420ms;
+
+  --header-h: 84px;
+  --announce-h: 38px;
+}
