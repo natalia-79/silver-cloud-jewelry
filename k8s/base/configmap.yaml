@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: atelier-config
+  namespace: silver-cloud
+data:
+  HOST: "0.0.0.0"
+  PORT: "8088"
+  POSTGRES_DB: "silver_cloud"

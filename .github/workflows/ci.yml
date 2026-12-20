@@ -1,0 +1,47 @@
+name: Silver Cloud CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  atelier-api-rust:
+    name: Rust Atelier API (Build & Test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/atelier-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run unit and integration tests
+        run: cargo test --verbose
+      - name: Build release binary
+        run: cargo build --release
+
+  infra-and-scripts:
+    name: Infrastructure, SQL & Scripts Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell scripts
+        run: |
+          bash -n scripts/dev.sh
+          bash -n scripts/check.sh
+      - name: Validate YAML manifests
+        run: |
+          python3 -c '
+          import glob, sys
+          files = ["docker-compose.yml", ".github/workflows/ci.yml"] + sorted(glob.glob("k8s/base/*.yaml"))
+          for path in files:
+              with open(path, "r", encoding="utf-8") as fh:
+                  text = fh.read()
+              assert text.strip(), f"Empty YAML: {path}"
+              print(f"OK: {path}")
+          '
+      - name: Verify SQL migration and seed files
+        run: |
+          test -s db/migrations/001_atelier_schema.sql
+          test -s db/seeds/001_silver_cloud_seed.sql

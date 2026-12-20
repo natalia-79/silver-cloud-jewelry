@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+API_PORT="${PORT:-8088}"
+WEB_PORT="${WEB_PORT:-8000}"
+
+echo "Building and testing Silver Cloud Atelier API (Rust)..."
+(cd "$ROOT_DIR/services/atelier-api" && cargo test --quiet && cargo build --quiet)
+
+echo "Starting atelier-api on http://127.0.0.1:${API_PORT}..."
+HOST=127.0.0.1 PORT="$API_PORT" "$ROOT_DIR/services/atelier-api/target/debug/atelier-api" &
+API_PID=$!
+
+cleanup() {
+  echo ""
+  echo "Stopping local Silver Cloud services..."
+  kill "$API_PID" 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
+echo "Starting storefront on http://127.0.0.1:${WEB_PORT}..."
+(cd "$ROOT_DIR" && python3 -m http.server "$WEB_PORT")
