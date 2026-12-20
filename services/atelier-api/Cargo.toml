@@ -1,0 +1,18 @@
+[package]
+name = "silver-cloud-atelier-api"
+version = "0.1.0"
+edition = "2021"
+description = "Bespoke valuation, hallmarking, and commission API for Silver Cloud Jewelry"
+
+[lib]
+name = "atelier_api"
+path = "src/lib.rs"
+
+[[bin]]
+name = "atelier-api"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
