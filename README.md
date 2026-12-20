@@ -8,7 +8,7 @@ A full luxury ecommerce storefront for **Silver Cloud**, a fictional bespoke fin
 
 **Repository:** https://github.com/natalia-79/silver-cloud-jewelry
 
-This is a design portfolio concept. Products, prices, press quotes, and orders are illustrative; checkout is a demonstration and takes no payment.
+Products, prices, press quotes, and orders are illustrative; checkout operates in demonstration mode and takes no payment.
 
 ---
 
@@ -83,6 +83,45 @@ node gen-products.mjs
 node tools/gen-editorial.mjs
 ```
 
+## Atelier Valuation & Commission API (Rust)
+
+`services/atelier-api` is a lightweight, zero-dependency Rust HTTP/1.1 service that calculates deterministic bespoke valuations, hallmark previews, lead times, and commission quotes aligned with the storefront catalog.
+
+### Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/healthz` | Liveness probe and service metadata |
+| `GET` | `/readyz` | Readiness probe |
+| `GET` | `/api/v1/materials` | Precious metals, hallmark codes, gemstones, clarity grades, and delivery tiers |
+| `GET` | `/api/v1/catalog` | Signature catalog pieces (supports `?category=`, `?metal=`, `?gem=`) |
+| `POST` | `/api/v1/valuations` | Computes itemized bespoke appraisal, estimated weight, lead time, and hallmark preview |
+| `POST` | `/api/v1/commissions` | Registers a bespoke commission dossier (`SC-2026-XXXX`) |
+| `GET` | `/api/v1/commissions` | Lists recorded commissions |
+
+### Example valuation request
+
+```bash
+curl -sS -X POST http://127.0.0.1:8088/api/v1/valuations \
+  -H "Content-Type: application/json" \
+  -d '{
+    "piece_type": "ring",
+    "metal": "platinum",
+    "gemstone": "diamond",
+    "carat_weight": 2.1,
+    "clarity": "VVS1",
+    "pave_halo": true,
+    "engraving": "Moonlight",
+    "delivery_tier": "priority_vault"
+  }'
+```
+
+## Database, Containers & Kubernetes
+
+- **PostgreSQL schema & seed data** (`db/migrations/001_atelier_schema.sql`, `db/seeds/001_silver_cloud_seed.sql`): relational tables for precious metals, gemstones, catalog pieces, bespoke commissions, and hallmark certificates with constraints, indexes, and `updated_at` triggers.
+- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/`), the Rust Atelier API (`:8088`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization.
+- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing.
+
 ## Project structure
 
 ```
@@ -98,17 +137,52 @@ silver-cloud-jewelry/
 ├── assets/
 │   ├── favicon.svg
 │   └── images/           # Product, occasion, hero, lookbook and logo SVGs
+├── services/
+│   └── atelier-api/      # Rust valuation & commission HTTP service + tests
+├── db/
+│   ├── migrations/       # PostgreSQL schema migrations
+│   └── seeds/            # Idempotent metals, gemstones & catalog seed SQL
+├── docker/               # Nginx reverse-proxy configuration
+├── k8s/base/             # Kubernetes Kustomize manifests (Deployments, Services, Ingress)
+├── scripts/              # Local dev & CI check scripts (Bash & Windows Batch)
+├── .github/workflows/    # GitHub Actions CI pipeline
 ├── tools/                # Artwork generators
+├── Dockerfile            # Nginx storefront container
+├── docker-compose.yml    # Multi-container local stack (web + atelier-api + postgres)
 └── README.md
 ```
 
 ## Run locally
 
-No build step is required.
+### Static storefront only
 
 ```bash
 python3 -m http.server 8000
 # then open http://localhost:8000
+```
+
+### Full stack (Storefront + Rust Atelier API)
+
+```bash
+# macOS / Linux
+./scripts/dev.sh
+
+# Windows
+scripts\dev.bat
+```
+
+### Docker Compose (Storefront + Rust API + PostgreSQL)
+
+```bash
+docker compose up --build
+# Storefront: http://localhost:8080
+# Atelier API: http://localhost:8088/healthz
+```
+
+### Run tests & validation
+
+```bash
+./scripts/check.sh
 ```
 
 ## Deploy to GitHub Pages
