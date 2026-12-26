@@ -183,12 +183,60 @@ dotnet test SilverCloud.Concierge.sln --configuration Release
 dotnet run --project src/SilverCloud.Concierge.Api --urls http://127.0.0.1:8090
 ```
 
+## Provenance & Assay Ledger Service (Go)
+
+A zero-dependency Go 1.22 HTTP service (`services/provenance-ledger`, default port `8092`) that issues hallmarked gemstone provenance certificates, records custody transfers across an append-only SHA-256 hash chain, and verifies certificate authenticity with HMAC-SHA256 seals.
+
+### Endpoints
+
+- `GET /healthz` — Service readiness, certificate count, custody chain length, and current head hash.
+- `GET /api/v1/certificates` — List hallmarked certificates (supports `?metal=`, `?gemstone=`, `?origin=`, and `?stage=` query filters).
+- `GET /api/v1/certificates/{serial}` — Retrieve a certificate's metal hallmark, gemological lab reference, ethical lot code, and custody timeline.
+- `POST /api/v1/certificates` — Issue a new hallmark certificate, compute its HMAC-SHA256 verification seal, and anchor its atelier & assay events into the chain.
+- `POST /api/v1/certificates/{serial}/transfer` — Record an audited custody transition (`atelier_bench`, `assay_office`, `vault_sealed`, `armored_transit`, `client_delivered`, `heirloom_transfer`).
+- `GET /api/v1/certificates/{serial}/verify` — Cryptographically verify a certificate's HMAC seal and every linked custody event.
+- `GET /api/v1/ledger/verify` — Audit the full global custody hash chain from genesis to tip.
+
+### Example certificate issuance request
+
+```bash
+curl -sS -X POST http://127.0.0.1:8092/api/v1/certificates \
+  -H "Content-Type: application/json" \
+  -d '{
+    "pieceId": "emerald-nocturne-ring",
+    "pieceName": "Emerald Nocturne Ring",
+    "metalId": "champagne",
+    "weightGrams": 7.25,
+    "assayOffice": "Geneva Bureau of Precious Metals",
+    "masterJeweler": "A. Delacroix",
+    "gemstone": {
+      "gemstoneId": "emerald",
+      "caratWeight": 2.80,
+      "clarityGrade": "VVS1",
+      "originRegion": "Muzo, Colombia",
+      "lotCode": "CO-2026-MUZ310",
+      "labReportRef": "SSEF-198811"
+    }
+  }'
+```
+
+Run the Go service, race-checked test suite, or chain-audit CLI:
+
+```bash
+cd services/provenance-ledger
+go vet ./...
+go test -race -v ./...
+go run ./cmd/provenance-ledger -verify-chain
+go run ./cmd/provenance-ledger
+```
+
 ## Database, Containers & Kubernetes
 
 - **PostgreSQL schema & seed data** (`db/migrations/001_atelier_schema.sql`, `db/seeds/001_silver_cloud_seed.sql`): relational tables for precious metals, gemstones, catalog pieces, bespoke commissions, and hallmark certificates with constraints, indexes, and `updated_at` triggers.
 - **Concierge schema migration 002** (`db/migrations/002_concierge_vault_schema.sql`, `db/seeds/002_concierge_seed.sql`): `salons`, `salon_appointments`, and `vault_deliveries`, including duration and status checks, the $15,000 sovereign escort rule, tracking and certificate formats, indexes, and idempotent salon, appointment, and delivery seed rows.
-- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001 and 002.
-- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing. `/api/v1/salons`, `/api/v1/appointments`, `/api/v1/deliveries`, and `/concierge` are sent to the Concierge service on port 8090; remaining `/api` traffic stays with the Atelier API.
+- **Provenance schema migration 003** (`db/migrations/003_provenance_ledger.sql`, `db/seeds/003_provenance_seed.sql`): `gemstone_lots`, `provenance_certificates`, and `custody_ledger_events` tables with lot-code format checks, SHA-256 hex constraints, indexes, and idempotent hallmark seed rows.
+- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), the Go Provenance Ledger (`:8092`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001, 002, and 003.
+- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing. `/api/v1/salons`, `/api/v1/appointments`, `/api/v1/deliveries`, and `/concierge` are sent to the Concierge service on port 8090; `/api/v1/certificates` and `/api/v1/ledger` route to the Provenance Ledger on port 8092; remaining `/api` traffic stays with the Atelier API.
 
 ## Project structure
 
@@ -207,7 +255,8 @@ silver-cloud-jewelry/
 │   └── images/           # Product, occasion, hero, lookbook and logo SVGs
 ├── services/
 │   ├── atelier-api/      # Rust valuation & commission HTTP service + tests
-│   └── concierge-service/ # C# .NET 8 salon concierge & armored vault delivery API + tests
+│   ├── concierge-service/ # C# .NET 8 salon concierge & armored vault delivery API + tests
+│   └── provenance-ledger/ # Go gemstone provenance, hallmark assay & hash-chained ledger API + tests
 ├── db/
 │   ├── migrations/       # PostgreSQL schema migrations
 │   └── seeds/            # Idempotent metals, gemstones & catalog seed SQL
@@ -240,13 +289,14 @@ python3 -m http.server 8000
 scripts\dev.bat
 ```
 
-### Docker Compose (Storefront + Rust API + Concierge Service + PostgreSQL)
+### Docker Compose (Storefront + Rust API + Concierge Service + Provenance Ledger + PostgreSQL)
 
 ```bash
 docker compose up --build
 # Storefront: http://localhost:8080
 # Atelier API: http://localhost:8088/healthz
 # Concierge service: http://localhost:8090/health
+# Provenance ledger: http://localhost:8092/healthz
 ```
 
 ### Run tests & validation
