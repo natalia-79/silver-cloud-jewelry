@@ -1,0 +1,36 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{5C54270F-F90C-48E9-9778-4E670D17E5F8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SilverCloud.Concierge.Api", "src\SilverCloud.Concierge.Api\SilverCloud.Concierge.Api.csproj", "{1AB8691A-F4EB-49C0-8426-E83DE17BEB2D}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{AF25A1B1-712C-42AB-BF73-F936ED0F9C15}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SilverCloud.Concierge.Tests", "tests\SilverCloud.Concierge.Tests\SilverCloud.Concierge.Tests.csproj", "{DF72AFD5-DD08-4379-A50F-0A5E94AEA81A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1AB8691A-F4EB-49C0-8426-E83DE17BEB2D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1AB8691A-F4EB-49C0-8426-E83DE17BEB2D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1AB8691A-F4EB-49C0-8426-E83DE17BEB2D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1AB8691A-F4EB-49C0-8426-E83DE17BEB2D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DF72AFD5-DD08-4379-A50F-0A5E94AEA81A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DF72AFD5-DD08-4379-A50F-0A5E94AEA81A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DF72AFD5-DD08-4379-A50F-0A5E94AEA81A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DF72AFD5-DD08-4379-A50F-0A5E94AEA81A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{1AB8691A-F4EB-49C0-8426-E83DE17BEB2D} = {5C54270F-F90C-48E9-9778-4E670D17E5F8}
+		{DF72AFD5-DD08-4379-A50F-0A5E94AEA81A} = {AF25A1B1-712C-42AB-BF73-F936ED0F9C15}
+	EndGlobalSection
+EndGlobal
