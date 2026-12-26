@@ -230,13 +230,60 @@ go run ./cmd/provenance-ledger -verify-chain
 go run ./cmd/provenance-ledger
 ```
 
+## Bespoke Gemology & Insurance Appraisal Engine (Python 3)
+
+A zero-dependency Python 3.13 gemological valuation, 4Cs carat pricing, and formal insurance appraisal service (`services/bespoke-gemology`) backed by an embedded SQLite appraisal store and CLI.
+
+- **Gemological pricing model**: Applies non-linear per-carat rarity tiers alongside clarity, color, cut, origin (e.g., Muzo Colombia, Ceylon, Kashmir, Ehime Japan, Canada), treatment (unheated, no-oil, minor-oil), certification lab (GIA, SSEF, Gübelin, AGS), and setting craftsmanship multipliers.
+- **Insurance replacement & vault advisory**: Computes fair market value, retail replacement appraisal value, territorial scheduled-rider annual insurance estimates, SHA-256 certificate fingerprints, and the $15,000 sovereign-vault threshold.
+- **Mohs-aware care schedules**: Derives ultrasonic/steam cleaning safety flags (restricting emeralds, moonstones, and pearls), prong-inspection intervals, and white-gold rhodium replating cadences.
+
+### Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/healthz` | Health check, catalog counts, and stored appraisal count |
+| `GET` | `/api/v1/gemology/stones` | Reference gemstone optical/Mohs profiles and 4Cs grade tables |
+| `GET` | `/api/v1/gemology/metals` | Precious metal alloy specifications, setting styles, and insurance territory rates |
+| `POST` | `/api/v1/gemology/valuate` | Stateless itemized valuation, insurance estimate, and care advisory |
+| `GET` | `/api/v1/appraisals` | List formal insurance appraisals (optional `?gemstone_id=` or `?client_ref=` filters) |
+| `GET` | `/api/v1/appraisals/{appraisal_id}` | Retrieve a single formal appraisal certificate by ID |
+| `POST` | `/api/v1/appraisals` | Issue and persist a new formal insurance appraisal certificate (`201 Created`) |
+| `GET` | `/api/v1/appraisals/summary` | Aggregate vault valuation, annual premium total, and ultrasonic-restricted piece counts |
+
+### Example appraisal request
+
+```bash
+curl -X POST http://localhost:8094/api/v1/appraisals \
+  -H "Content-Type: application/json" \
+  -d '{
+    "piece_id": "eclipse-halo-ring",
+    "piece_name": "Eclipse Halo Ring",
+    "client_ref": "CL-2099",
+    "gemstone_id": "sapphire",
+    "metal_id": "white",
+    "carat_weight": 2.40,
+    "accent_carat_weight": 0.35,
+    "metal_weight_grams": 5.8,
+    "clarity_grade": "VVS1",
+    "color_grade": "ROYAL",
+    "cut_grade": "EXCELLENT",
+    "origin": "ceylon",
+    "treatment": "unheated",
+    "setting_style": "halo",
+    "certification_lab": "SSEF",
+    "territory": "uk_london"
+  }'
+```
+
 ## Database, Containers & Kubernetes
 
 - **PostgreSQL schema & seed data** (`db/migrations/001_atelier_schema.sql`, `db/seeds/001_silver_cloud_seed.sql`): relational tables for precious metals, gemstones, catalog pieces, bespoke commissions, and hallmark certificates with constraints, indexes, and `updated_at` triggers.
 - **Concierge schema migration 002** (`db/migrations/002_concierge_vault_schema.sql`, `db/seeds/002_concierge_seed.sql`): `salons`, `salon_appointments`, and `vault_deliveries`, including duration and status checks, the $15,000 sovereign escort rule, tracking and certificate formats, indexes, and idempotent salon, appointment, and delivery seed rows.
 - **Provenance schema migration 003** (`db/migrations/003_provenance_ledger.sql`, `db/seeds/003_provenance_seed.sql`): `gemstone_lots`, `provenance_certificates`, and `custody_ledger_events` tables with lot-code format checks, SHA-256 hex constraints, indexes, and idempotent hallmark seed rows.
-- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), the Go Provenance Ledger (`:8092`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001, 002, and 003.
-- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing. `/api/v1/salons`, `/api/v1/appointments`, `/api/v1/deliveries`, and `/concierge` are sent to the Concierge service on port 8090; `/api/v1/certificates` and `/api/v1/ledger` route to the Provenance Ledger on port 8092; remaining `/api` traffic stays with the Atelier API.
+- **Gemology & appraisal schema migration 004** (`db/migrations/004_bespoke_gemology.sql`, `db/seeds/004_gemology_seed.sql`): `gemstone_optical_profiles`, `insurance_appraisals`, `appraisal_care_schedules`, and the `v_vault_appraisal_summary` view with grade/format constraints, SHA-256 fingerprint uniqueness, and idempotent seed records.
+- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), the Go Provenance Ledger (`:8092`), the Python Bespoke Gemology Engine (`:8094`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001 through 004.
+- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing. `/api/v1/salons`, `/api/v1/appointments`, `/api/v1/deliveries`, and `/concierge` are sent to the Concierge service on port 8090; `/api/v1/certificates` and `/api/v1/ledger` route to the Provenance Ledger on port 8092; `/api/v1/gemology` and `/api/v1/appraisals` route to the Bespoke Gemology Engine on port 8094; remaining `/api` traffic stays with the Atelier API.
 
 ## Project structure
 
@@ -256,7 +303,8 @@ silver-cloud-jewelry/
 ├── services/
 │   ├── atelier-api/      # Rust valuation & commission HTTP service + tests
 │   ├── concierge-service/ # C# .NET 8 salon concierge & armored vault delivery API + tests
-│   └── provenance-ledger/ # Go gemstone provenance, hallmark assay & hash-chained ledger API + tests
+│   ├── provenance-ledger/ # Go gemstone provenance, hallmark assay & hash-chained ledger API + tests
+│   └── bespoke-gemology/  # Python 3 gemological valuation, 4Cs pricing & insurance appraisal API + tests
 ├── db/
 │   ├── migrations/       # PostgreSQL schema migrations
 │   └── seeds/            # Idempotent metals, gemstones & catalog seed SQL
@@ -289,7 +337,7 @@ python3 -m http.server 8000
 scripts\dev.bat
 ```
 
-### Docker Compose (Storefront + Rust API + Concierge Service + Provenance Ledger + PostgreSQL)
+### Docker Compose (Storefront + Rust API + Concierge + Provenance + Gemology + PostgreSQL)
 
 ```bash
 docker compose up --build
@@ -297,6 +345,7 @@ docker compose up --build
 # Atelier API: http://localhost:8088/healthz
 # Concierge service: http://localhost:8090/health
 # Provenance ledger: http://localhost:8092/healthz
+# Bespoke gemology: http://localhost:8094/healthz
 ```
 
 ### Run tests & validation
