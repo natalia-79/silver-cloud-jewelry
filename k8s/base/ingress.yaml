@@ -39,6 +39,20 @@ spec:
                 name: concierge-service
                 port:
                   number: 8090
+          - path: /api/v1/certificates
+            pathType: Prefix
+            backend:
+              service:
+                name: provenance-ledger
+                port:
+                  number: 8092
+          - path: /api/v1/ledger
+            pathType: Prefix
+            backend:
+              service:
+                name: provenance-ledger
+                port:
+                  number: 8092
           - path: /api
             pathType: Prefix
             backend:

@@ -20,6 +20,18 @@ services:
       - "8090:8090"
     restart: unless-stopped
 
+  provenance-ledger:
+    build:
+      context: ./services/provenance-ledger
+      dockerfile: Dockerfile
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8092"
+      PROVENANCE_SIGNING_KEY: ${PROVENANCE_SIGNING_KEY:-silver-cloud-atelier-dev-hmac-key}
+    ports:
+      - "8092:8092"
+    restart: unless-stopped
+
   web:
     build:
       context: .
@@ -45,6 +57,8 @@ services:
       - ./db/seeds/001_silver_cloud_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
       - ./db/migrations/002_concierge_vault_schema.sql:/docker-entrypoint-initdb.d/03_concierge_schema.sql:ro
       - ./db/seeds/002_concierge_seed.sql:/docker-entrypoint-initdb.d/04_concierge_seed.sql:ro
+      - ./db/migrations/003_provenance_ledger.sql:/docker-entrypoint-initdb.d/05_provenance_schema.sql:ro
+      - ./db/seeds/003_provenance_seed.sql:/docker-entrypoint-initdb.d/06_provenance_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U atelier -d silver_cloud"]
       interval: 10s
