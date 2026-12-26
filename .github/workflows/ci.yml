@@ -21,6 +21,22 @@ jobs:
       - name: Build release binary
         run: cargo build --release
 
+  concierge-service-dotnet:
+    name: C# Concierge Service (Build & Test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/concierge-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run unit and integration tests
+        run: dotnet test SilverCloud.Concierge.sln --configuration Release --verbosity normal
+      - name: Build release
+        run: dotnet build SilverCloud.Concierge.sln --configuration Release
+
   infra-and-scripts:
     name: Infrastructure, SQL & Scripts Validation
     runs-on: ubuntu-latest
@@ -45,3 +61,5 @@ jobs:
         run: |
           test -s db/migrations/001_atelier_schema.sql
           test -s db/seeds/001_silver_cloud_seed.sql
+          test -s db/migrations/002_concierge_vault_schema.sql
+          test -s db/seeds/002_concierge_seed.sql

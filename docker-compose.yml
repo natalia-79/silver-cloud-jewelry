@@ -10,6 +10,16 @@ services:
       - "8088:8088"
     restart: unless-stopped
 
+  concierge-service:
+    build:
+      context: ./services/concierge-service
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_URLS: "http://+:8090"
+    ports:
+      - "8090:8090"
+    restart: unless-stopped
+
   web:
     build:
       context: .
@@ -33,6 +43,8 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./db/migrations/001_atelier_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./db/seeds/001_silver_cloud_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./db/migrations/002_concierge_vault_schema.sql:/docker-entrypoint-initdb.d/03_concierge_schema.sql:ro
+      - ./db/seeds/002_concierge_seed.sql:/docker-entrypoint-initdb.d/04_concierge_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U atelier -d silver_cloud"]
       interval: 10s

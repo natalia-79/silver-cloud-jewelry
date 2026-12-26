@@ -11,6 +11,34 @@ spec:
     - host: silvercloud.local
       http:
         paths:
+          - path: /api/v1/salons
+            pathType: Prefix
+            backend:
+              service:
+                name: concierge-service
+                port:
+                  number: 8090
+          - path: /api/v1/appointments
+            pathType: Prefix
+            backend:
+              service:
+                name: concierge-service
+                port:
+                  number: 8090
+          - path: /api/v1/deliveries
+            pathType: Prefix
+            backend:
+              service:
+                name: concierge-service
+                port:
+                  number: 8090
+          - path: /concierge
+            pathType: Prefix
+            backend:
+              service:
+                name: concierge-service
+                port:
+                  number: 8090
           - path: /api
             pathType: Prefix
             backend:
