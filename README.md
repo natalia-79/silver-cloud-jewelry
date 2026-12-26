@@ -116,11 +116,79 @@ curl -sS -X POST http://127.0.0.1:8088/api/v1/valuations \
   }'
 ```
 
+## Concierge & Armored Vault Delivery Service (C# .NET 8)
+
+`services/concierge-service` is an ASP.NET Core minimal API for private salon appointments and insured armored vault deliveries. It keeps salon diaries, appointment status, and vault consignments in a thread-safe in-memory ledger seeded with the four maison salons. The API itself uses only ASP.NET Core and System.Text.Json.
+
+### Salons
+
+| Salon | City | Time zone | Hours |
+| --- | --- | --- | --- |
+| Silver Cloud Mayfair | London | Europe/London | 10:00–19:00 |
+| Silver Cloud Place Vendôme | Paris | Europe/Paris | 10:00–19:00 |
+| Silver Cloud Fifth Avenue | New York | America/New_York | 10:00–19:00 |
+| Silver Cloud Ginza | Tokyo | Asia/Tokyo | 10:00–19:00 |
+
+Appointments last 30–120 minutes and must fall inside the salon's local opening hours. Overlapping bookings at the same salon are rejected, except where the earlier booking was cancelled. Status moves from `Scheduled` to `Confirmed` or `Cancelled`, and from `Confirmed` to `Completed` or `Cancelled`.
+
+Armored deliveries require a positive valuation, a destination city and country, and a delivery date that is not in the past. Consignments of $15,000 or more travel as `SovereignWhiteGlove` with a two-factor biometric handoff and a dedicated insurance certificate. Lower valuations travel as `StandardArmored` with signature and government ID verification. Tracking codes use the form `SC-VLT-YYYYMMDD-XXXX`; insurance certificates use `SC-INS-YYYY-XXXXXX`.
+
+### Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/health` | Liveness probe (`{ "status": "ok", "service": "silver-cloud-concierge" }`) |
+| `GET` | `/api/v1/salons` | Maison salons, master jewelers, and opening hours |
+| `GET` | `/api/v1/appointments` | Salon appointments (optional `?salonId=` and `?status=` filters) |
+| `POST` | `/api/v1/appointments` | Books a salon appointment (`201`, `400` on validation errors, `409` on slot overlap) |
+| `PATCH` | `/api/v1/appointments/{id}/status` | Advances appointment status (`200`, `404`, or `409` on an invalid transition) |
+| `GET` | `/api/v1/deliveries` | Armored vault deliveries |
+| `POST` | `/api/v1/deliveries` | Schedules a vault delivery and returns the transit tier and insurance certificate (`201`) |
+| `GET` | `/api/v1/deliveries/{trackingCode}` | Looks up a vault delivery by tracking code (`200` or `404`) |
+
+### Example appointment request
+
+```bash
+curl -sS -X POST http://127.0.0.1:8090/api/v1/appointments \
+  -H "Content-Type: application/json" \
+  -d '{
+    "salonId": "mayfair-london",
+    "clientName": "Clara Whitmore",
+    "clientEmail": "clara.whitmore@example.com",
+    "purpose": "Engagement solitaire viewing",
+    "startsAt": "2027-01-14T14:00:00Z",
+    "durationMinutes": 60
+  }'
+```
+
+### Example vault delivery request
+
+```bash
+curl -sS -X POST http://127.0.0.1:8090/api/v1/deliveries \
+  -H "Content-Type: application/json" \
+  -d '{
+    "recipientName": "Helena Ward",
+    "destinationCity": "London",
+    "destinationCountry": "United Kingdom",
+    "valuationUsd": 18500,
+    "deliveryDate": "2027-01-20"
+  }'
+```
+
+Run the service and its xUnit tests with the .NET 8 SDK:
+
+```bash
+cd services/concierge-service
+dotnet test SilverCloud.Concierge.sln --configuration Release
+dotnet run --project src/SilverCloud.Concierge.Api --urls http://127.0.0.1:8090
+```
+
 ## Database, Containers & Kubernetes
 
 - **PostgreSQL schema & seed data** (`db/migrations/001_atelier_schema.sql`, `db/seeds/001_silver_cloud_seed.sql`): relational tables for precious metals, gemstones, catalog pieces, bespoke commissions, and hallmark certificates with constraints, indexes, and `updated_at` triggers.
-- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/`), the Rust Atelier API (`:8088`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization.
-- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing.
+- **Concierge schema migration 002** (`db/migrations/002_concierge_vault_schema.sql`, `db/seeds/002_concierge_seed.sql`): `salons`, `salon_appointments`, and `vault_deliveries`, including duration and status checks, the $15,000 sovereign escort rule, tracking and certificate formats, indexes, and idempotent salon, appointment, and delivery seed rows.
+- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001 and 002.
+- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing. `/api/v1/salons`, `/api/v1/appointments`, `/api/v1/deliveries`, and `/concierge` are sent to the Concierge service on port 8090; remaining `/api` traffic stays with the Atelier API.
 
 ## Project structure
 
@@ -138,7 +206,8 @@ silver-cloud-jewelry/
 │   ├── favicon.svg
 │   └── images/           # Product, occasion, hero, lookbook and logo SVGs
 ├── services/
-│   └── atelier-api/      # Rust valuation & commission HTTP service + tests
+│   ├── atelier-api/      # Rust valuation & commission HTTP service + tests
+│   └── concierge-service/ # C# .NET 8 salon concierge & armored vault delivery API + tests
 ├── db/
 │   ├── migrations/       # PostgreSQL schema migrations
 │   └── seeds/            # Idempotent metals, gemstones & catalog seed SQL
@@ -171,12 +240,13 @@ python3 -m http.server 8000
 scripts\dev.bat
 ```
 
-### Docker Compose (Storefront + Rust API + PostgreSQL)
+### Docker Compose (Storefront + Rust API + Concierge Service + PostgreSQL)
 
 ```bash
 docker compose up --build
 # Storefront: http://localhost:8080
 # Atelier API: http://localhost:8088/healthz
+# Concierge service: http://localhost:8090/health
 ```
 
 ### Run tests & validation
