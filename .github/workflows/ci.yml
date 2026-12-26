@@ -57,6 +57,24 @@ jobs:
           go build -o provenance-ledger ./cmd/provenance-ledger
           ./provenance-ledger -verify-chain
 
+  bespoke-gemology-python:
+    name: Python Bespoke Gemology & Appraisal Engine (Test & Seed Check)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/bespoke-gemology
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Syntax check, unit & HTTP integration tests
+        run: |
+          python3 -m py_compile bespoke_gemology/*.py tests/*.py
+          python3 -m unittest discover -s tests -v
+      - name: Verify appraisal store seed integrity
+        run: python3 -m bespoke_gemology --check-seed
+
   infra-and-scripts:
     name: Infrastructure, SQL & Scripts Validation
     runs-on: ubuntu-latest
@@ -85,3 +103,5 @@ jobs:
           test -s db/seeds/002_concierge_seed.sql
           test -s db/migrations/003_provenance_ledger.sql
           test -s db/seeds/003_provenance_seed.sql
+          test -s db/migrations/004_bespoke_gemology.sql
+          test -s db/seeds/004_gemology_seed.sql

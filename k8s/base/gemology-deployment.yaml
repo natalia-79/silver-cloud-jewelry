@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bespoke-gemology
+  namespace: silver-cloud
+  labels:
+    app.kubernetes.io/name: bespoke-gemology
+    app.kubernetes.io/component: gemology-appraisal
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bespoke-gemology
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: bespoke-gemology
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: bespoke-gemology
+          image: ghcr.io/natalia-79/silver-cloud-bespoke-gemology:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8094
+          env:
+            - name: HOST
+              value: "0.0.0.0"
+            - name: PORT
+              value: "8094"
+            - name: GEMOLOGY_DB_PATH
+              value: "/tmp/silver-cloud-gemology.sqlite3"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 4
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 192Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp-storage
+              mountPath: /tmp
+      volumes:
+        - name: tmp-storage
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bespoke-gemology
+  namespace: silver-cloud
+spec:
+  selector:
+    app.kubernetes.io/name: bespoke-gemology
+  ports:
+    - name: http
+      port: 8094
+      targetPort: http

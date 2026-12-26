@@ -32,6 +32,18 @@ services:
       - "8092:8092"
     restart: unless-stopped
 
+  bespoke-gemology:
+    build:
+      context: ./services/bespoke-gemology
+      dockerfile: Dockerfile
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8094"
+      GEMOLOGY_DB_PATH: "/tmp/silver-cloud-gemology.sqlite3"
+    ports:
+      - "8094:8094"
+    restart: unless-stopped
+
   web:
     build:
       context: .
@@ -59,6 +71,8 @@ services:
       - ./db/seeds/002_concierge_seed.sql:/docker-entrypoint-initdb.d/04_concierge_seed.sql:ro
       - ./db/migrations/003_provenance_ledger.sql:/docker-entrypoint-initdb.d/05_provenance_schema.sql:ro
       - ./db/seeds/003_provenance_seed.sql:/docker-entrypoint-initdb.d/06_provenance_seed.sql:ro
+      - ./db/migrations/004_bespoke_gemology.sql:/docker-entrypoint-initdb.d/07_gemology_schema.sql:ro
+      - ./db/seeds/004_gemology_seed.sql:/docker-entrypoint-initdb.d/08_gemology_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U atelier -d silver_cloud"]
       interval: 10s

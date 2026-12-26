@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 API_PORT="${PORT:-8088}"
 PROVENANCE_PORT="${PROVENANCE_PORT:-8092}"
+GEMOLOGY_PORT="${GEMOLOGY_PORT:-8094}"
 WEB_PORT="${WEB_PORT:-8000}"
 PIDS=()
 
@@ -18,6 +19,12 @@ if command -v go >/dev/null 2>&1; then
   echo "Building and starting provenance-ledger (Go) on http://127.0.0.1:${PROVENANCE_PORT}..."
   (cd "$ROOT_DIR/services/provenance-ledger" && go build -o /tmp/silver-cloud-provenance-ledger ./cmd/provenance-ledger)
   HOST=127.0.0.1 PORT="$PROVENANCE_PORT" /tmp/silver-cloud-provenance-ledger &
+  PIDS+=($!)
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+  echo "Starting bespoke-gemology (Python) on http://127.0.0.1:${GEMOLOGY_PORT}..."
+  (cd "$ROOT_DIR/services/bespoke-gemology" && HOST=127.0.0.1 PORT="$GEMOLOGY_PORT" python3 -m bespoke_gemology) &
   PIDS+=($!)
 fi
 

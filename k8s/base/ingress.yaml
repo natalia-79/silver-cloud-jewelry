@@ -53,6 +53,20 @@ spec:
                 name: provenance-ledger
                 port:
                   number: 8092
+          - path: /api/v1/gemology
+            pathType: Prefix
+            backend:
+              service:
+                name: bespoke-gemology
+                port:
+                  number: 8094
+          - path: /api/v1/appraisals
+            pathType: Prefix
+            backend:
+              service:
+                name: bespoke-gemology
+                port:
+                  number: 8094
           - path: /api
             pathType: Prefix
             backend:

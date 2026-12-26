@@ -7,5 +7,6 @@ resources:
   - atelier-api-deployment.yaml
   - concierge-deployment.yaml
   - provenance-deployment.yaml
+  - gemology-deployment.yaml
   - web-deployment.yaml
   - ingress.yaml
