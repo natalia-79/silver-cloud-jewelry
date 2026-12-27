@@ -276,14 +276,75 @@ curl -X POST http://localhost:8094/api/v1/appraisals \
   }'
 ```
 
+## Bespoke Ring Sizing, Engraving & Made-to-Order Production Scheduler (Kotlin/JVM)
+
+A Kotlin 2.1 service on the JDK 21 HTTP server (`services/ring-atelier`, default port `8096`) that helps clients and the atelier bench prepare made-to-order commissions. It has no runtime dependencies beyond the Kotlin standard library and builds with Gradle.
+
+- **Ring size conversion**: A 41-row master chart in quarter-size steps from US 3 to 13, mapping US/Canada numeric sizes, UK/Australia alphabetic sizes (including half sizes such as `N 1/2`), EU / ISO 8653 circumference sizes, and Japanese numeric sizes. Clients can also submit a measured inner diameter or finger circumference, and wide comfort-fit bands receive a quarter- or half-size adjustment.
+- **Engraving validation**: Checks inscription text against five fonts (Maison Script, Roman Serif, Celestial Italic, Modern Sans, Block Monogram), the four maison metals, band width, ring size, and inside/outside band placement. It reports the character capacity, engraving height, depth, technique, bench minutes, and surcharge. Rules include celestial symbols only in Celestial Italic, no hand engraving on brushed sterling, a three-initial limit for block monograms, and the 24-character Custom Studio ceiling.
+- **Production scheduling**: Plans each commission through design approval, casting, stone setting, engraving, hallmarking, and finishing/QC against per-stage bench capacity. The planner works on weekdays only, observes maison closures, and holds 20% of daily capacity for `priority_vault` and `bridal_rush` commissions. Estimates do not reserve capacity; bookings do, and each booking receives a `SC-MTO-YYYY-NNNN` reference with stage dates, dispatch date, lead time in weeks, and a `neededBy` feasibility check.
+
+### Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/healthz` | Health check, chart size, font count, and scheduled commission count |
+| `GET` | `/api/v1/sizing/chart` | Full ring-size conversion chart and supported systems |
+| `GET` | `/api/v1/sizing/convert` | Convert a size, e.g. `?system=UK&size=N%201%2F2` (optional `comfortFit=true&bandWidthMm=6`) |
+| `POST` | `/api/v1/sizing/convert` | Convert a size from a JSON body (`system`, `size`, optional `comfortFit`, `bandWidthMm`) |
+| `POST` | `/api/v1/sizing/measure` | Suggest a size from `diameterMm` or `circumferenceMm` |
+| `GET` | `/api/v1/engraving/fonts` | Engraving fonts, metal engraving profiles, and placement options |
+| `POST` | `/api/v1/engraving/validate` | Validate an inscription and return capacity, technique, bench time, and surcharge |
+| `POST` | `/api/v1/production/estimate` | Estimate stage dates and lead time without reserving capacity |
+| `GET` | `/api/v1/production/commissions` | List scheduled commissions (optional `?priority=` filter) |
+| `POST` | `/api/v1/production/commissions` | Book a commission and reserve workshop capacity (`201 Created`) |
+| `GET` | `/api/v1/production/commissions/{reference}` | Retrieve a scheduled commission and its stage plan |
+| `GET` | `/api/v1/production/capacity` | Daily bench capacity per stage (`?from=YYYY-MM-DD&days=14`) |
+
+### Example requests
+
+```bash
+curl -sS "http://127.0.0.1:8096/api/v1/sizing/convert?system=UK&size=N%201%2F2"
+
+curl -sS -X POST http://127.0.0.1:8096/api/v1/engraving/validate \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Luna & Sol ✦", "font": "celestial_italic", "metalId": "platinum", "bandWidthMm": 3.0, "ringSizeUs": 6.5}'
+
+curl -sS -X POST http://127.0.0.1:8096/api/v1/production/commissions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "clientRef": "CL-3001",
+    "pieceId": "lunaria-solitaire",
+    "pieceType": "ring",
+    "metalId": "platinum",
+    "ringSizeUs": 6.5,
+    "bandWidthMm": 2.4,
+    "hasGemstone": true,
+    "engraving": "For Elena",
+    "engravingFont": "maison_script",
+    "priority": "priority_vault",
+    "neededBy": "2027-02-14"
+  }'
+```
+
+Build, test, and run (JDK 21 and Gradle 8.11+):
+
+```bash
+cd services/ring-atelier
+gradle test
+gradle installDist
+HOST=127.0.0.1 PORT=8096 ./build/install/silver-cloud-ring-atelier/bin/silver-cloud-ring-atelier
+```
+
 ## Database, Containers & Kubernetes
 
 - **PostgreSQL schema & seed data** (`db/migrations/001_atelier_schema.sql`, `db/seeds/001_silver_cloud_seed.sql`): relational tables for precious metals, gemstones, catalog pieces, bespoke commissions, and hallmark certificates with constraints, indexes, and `updated_at` triggers.
 - **Concierge schema migration 002** (`db/migrations/002_concierge_vault_schema.sql`, `db/seeds/002_concierge_seed.sql`): `salons`, `salon_appointments`, and `vault_deliveries`, including duration and status checks, the $15,000 sovereign escort rule, tracking and certificate formats, indexes, and idempotent salon, appointment, and delivery seed rows.
 - **Provenance schema migration 003** (`db/migrations/003_provenance_ledger.sql`, `db/seeds/003_provenance_seed.sql`): `gemstone_lots`, `provenance_certificates`, and `custody_ledger_events` tables with lot-code format checks, SHA-256 hex constraints, indexes, and idempotent hallmark seed rows.
 - **Gemology & appraisal schema migration 004** (`db/migrations/004_bespoke_gemology.sql`, `db/seeds/004_gemology_seed.sql`): `gemstone_optical_profiles`, `insurance_appraisals`, `appraisal_care_schedules`, and the `v_vault_appraisal_summary` view with grade/format constraints, SHA-256 fingerprint uniqueness, and idempotent seed records.
-- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), the Go Provenance Ledger (`:8092`), the Python Bespoke Gemology Engine (`:8094`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001 through 004.
-- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing. `/api/v1/salons`, `/api/v1/appointments`, `/api/v1/deliveries`, and `/concierge` are sent to the Concierge service on port 8090; `/api/v1/certificates` and `/api/v1/ledger` route to the Provenance Ledger on port 8092; `/api/v1/gemology` and `/api/v1/appraisals` route to the Bespoke Gemology Engine on port 8094; remaining `/api` traffic stays with the Atelier API.
+- **Ring atelier schema migration 005** (`db/migrations/005_ring_atelier.sql`, `db/seeds/005_ring_atelier_seed.sql`): `ring_size_chart`, `engraving_fonts`, `metal_engraving_profiles`, `workshop_stages`, `production_commissions`, `production_stage_allocations`, and the `v_workshop_stage_load` view, with quarter-size, reference-format, priority, and date-order constraints, indexes, an `updated_at` trigger, and idempotent chart, profile, stage, commission, and stage-allocation seed rows.
+- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), the Go Provenance Ledger (`:8092`), the Python Bespoke Gemology Engine (`:8094`), the Kotlin Ring Atelier service (`:8096`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001 through 005.
+- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing. `/api/v1/salons`, `/api/v1/appointments`, `/api/v1/deliveries`, and `/concierge` are sent to the Concierge service on port 8090; `/api/v1/certificates` and `/api/v1/ledger` route to the Provenance Ledger on port 8092; `/api/v1/gemology` and `/api/v1/appraisals` route to the Bespoke Gemology Engine on port 8094; `/api/v1/sizing`, `/api/v1/engraving`, and `/api/v1/production` route to the Ring Atelier service on port 8096; remaining `/api` traffic stays with the Atelier API.
 
 ## Project structure
 
@@ -304,7 +365,8 @@ silver-cloud-jewelry/
 │   ├── atelier-api/      # Rust valuation & commission HTTP service + tests
 │   ├── concierge-service/ # C# .NET 8 salon concierge & armored vault delivery API + tests
 │   ├── provenance-ledger/ # Go gemstone provenance, hallmark assay & hash-chained ledger API + tests
-│   └── bespoke-gemology/  # Python 3 gemological valuation, 4Cs pricing & insurance appraisal API + tests
+│   ├── bespoke-gemology/  # Python 3 gemological valuation, 4Cs pricing & insurance appraisal API + tests
+│   └── ring-atelier/     # Kotlin/JVM ring sizing, engraving validation & production scheduler API + tests
 ├── db/
 │   ├── migrations/       # PostgreSQL schema migrations
 │   └── seeds/            # Idempotent metals, gemstones & catalog seed SQL
@@ -337,7 +399,7 @@ python3 -m http.server 8000
 scripts\dev.bat
 ```
 
-### Docker Compose (Storefront + Rust API + Concierge + Provenance + Gemology + PostgreSQL)
+### Docker Compose (Storefront + Rust API + Concierge + Provenance + Gemology + Ring Atelier + PostgreSQL)
 
 ```bash
 docker compose up --build
@@ -346,6 +408,7 @@ docker compose up --build
 # Concierge service: http://localhost:8090/health
 # Provenance ledger: http://localhost:8092/healthz
 # Bespoke gemology: http://localhost:8094/healthz
+# Ring atelier: http://localhost:8096/healthz
 ```
 
 ### Run tests & validation
