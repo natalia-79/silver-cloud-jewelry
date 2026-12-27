@@ -336,6 +336,66 @@ gradle installDist
 HOST=127.0.0.1 PORT=8096 ./build/install/silver-cloud-ring-atelier/bin/silver-cloud-ring-atelier
 ```
 
+## Aftercare, Repair & Warranty Claims Service (C# .NET 8)
+
+A C# .NET 8 minimal API (`services/aftercare-claims`, default port `8098`) that runs the maison's lifetime atelier care programme: warranty eligibility, repair estimates, the repair ticket lifecycle, and workshop SLA tracking.
+
+- **Certificate authentication**: Every eligibility check, estimate, and claim presents the piece's provenance certificate serial (`SC-YYYY-NNNN`) and its 64-character HMAC-SHA256 verification seal. When `PROVENANCE_LEDGER_URL` is set, the service asks the Go Provenance & Assay Ledger to verify the certificate and compares the presented seal with the ledger record; if the ledger is unreachable it falls back to the registered seal. Seal comparisons are constant-time. Claims whose certificate cannot be authenticated are rejected with `422 Unprocessable Entity`.
+- **Warranty eligibility rules**: Manufacturing defects and clasp mechanism failures are covered for life. Annual wear care (inspection, polish, rhodium re-plating) is complimentary once per 12 months. The first resize within 12 months of purchase is complimentary for up to two US sizes; larger changes are partially covered. Lost stones are partially covered (prong retipping is covered, the reset is charged). Accidental damage is always chargeable, and structural claims are chargeable after repair by a third party. Coverage is reported as `covered`, `partial`, `chargeable`, or `ineligible`.
+- **Cost estimates**: Eight bench operations (inspection & clean, polish & refinish, rhodium re-plating, prong retipping, resizing, clasp repair, chain repair, stone reset) priced from a base list with per-metal multipliers (platinum 1.25, white gold 1.15, champagne gold 1.10, sterling 0.85). Resizing is priced per US size, with a shank-splice surcharge beyond two sizes and a four-size maximum. Operations are checked against the piece type. Each line shows list price, covered amount, and client balance, plus bench turnaround in business days adjusted for `priority_vault` and `bridal_rush`.
+- **Repair ticket lifecycle**: Tickets receive an `SC-AC-YYYY-NNNN` reference and move through `received`, `eligibility_review`, `estimate_issued`, `awaiting_approval`, `approved`, `in_workshop`, `quality_check`, `ready_for_collection`, and `completed`, with `declined` and `cancelled` exits. Invalid transitions return `409 Conflict`. Estimates with a client balance must go through client approval, while fully covered estimates are approved directly. Only one open ticket is allowed per piece and issue type, every transition is recorded in an append-only history, and completed complimentary resizes or wear care consume the entitlement.
+- **SLA tracking**: Targets are 10 business days (`standard`), 5 (`priority_vault`), and 4 (`bridal_rush`), counted on weekdays. The clock pauses while a ticket awaits client approval and stops when the piece is ready for collection. Each ticket reports `on_track`, `at_risk`, `breached`, `paused`, `met`, `missed`, or `closed`, and `/api/v1/aftercare/sla` summarises the workshop queue.
+
+### Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/health` | Health check, registered piece count, ticket count, and verification mode |
+| `GET` | `/api/v1/aftercare/operations` | Repair operations, metal multipliers, issue types, and SLA targets |
+| `GET` | `/api/v1/aftercare/pieces` | Pieces registered for lifetime atelier care |
+| `POST` | `/api/v1/aftercare/eligibility` | Assess warranty coverage for a certificate, seal, and issue type |
+| `POST` | `/api/v1/aftercare/estimates` | Price repair operations and split covered vs. client amounts |
+| `GET` | `/api/v1/aftercare/tickets` | List tickets (optional `?status=`, `?priority=`, `?sla=` filters) |
+| `POST` | `/api/v1/aftercare/tickets` | Open a repair ticket (`201 Created`) |
+| `GET` | `/api/v1/aftercare/tickets/{reference}` | Ticket detail, estimate, allowed actions, SLA, and history |
+| `POST` | `/api/v1/aftercare/tickets/{reference}/transitions` | Apply a lifecycle action (`start_review`, `issue_estimate`, `request_approval`, `approve`, `decline`, `start_work`, `submit_qc`, `rework`, `pass_qc`, `complete`, `cancel`) |
+| `GET` | `/api/v1/aftercare/tickets/{reference}/sla` | SLA snapshot for one ticket |
+| `GET` | `/api/v1/aftercare/sla` | Workshop SLA summary and tickets needing attention |
+
+### Example requests
+
+```bash
+curl -sS -X POST http://127.0.0.1:8098/api/v1/aftercare/eligibility   -H "Content-Type: application/json"   -d '{"certificateSerial": "SC-2026-0001", "verificationSeal": "5c7d9d8d2d70ebb389f555699ca5776dd00934b289090213d7becfd5ab0c27d4", "issueType": "manufacturing_defect"}'
+
+curl -sS -X POST http://127.0.0.1:8098/api/v1/aftercare/estimates   -H "Content-Type: application/json"   -d '{
+    "certificateSerial": "SC-2026-0001",
+    "verificationSeal": "5c7d9d8d2d70ebb389f555699ca5776dd00934b289090213d7becfd5ab0c27d4",
+    "issueType": "resizing",
+    "lines": [{ "operation": "resize", "sizeChange": -1.5 }]
+  }'
+
+curl -sS -X POST http://127.0.0.1:8098/api/v1/aftercare/tickets   -H "Content-Type: application/json"   -d '{
+    "certificateSerial": "SC-2026-0002",
+    "verificationSeal": "6e7cbef1836d1550b6f77bcbf0d5071f5790f888b04df2c2627446a0877aa7de",
+    "issueType": "accidental_damage",
+    "description": "Rhodium plating worn through after contact with perfume.",
+    "lines": [{ "operation": "rhodium_replate", "quantity": 1 }],
+    "priority": "priority_vault"
+  }'
+
+curl -sS -X POST http://127.0.0.1:8098/api/v1/aftercare/tickets/SC-AC-2026-0001/transitions   -H "Content-Type: application/json"   -d '{"action": "start_review", "actor": "M. Okafor"}'
+```
+
+Build, test, and run (.NET 8 SDK):
+
+```bash
+cd services/aftercare-claims
+dotnet test SilverCloud.Aftercare.sln --configuration Release
+ASPNETCORE_URLS=http://127.0.0.1:8098 dotnet run --project src/SilverCloud.Aftercare.Api
+# Optionally verify seals against a running provenance ledger:
+# PROVENANCE_LEDGER_URL=http://127.0.0.1:8092 ASPNETCORE_URLS=http://127.0.0.1:8098 dotnet run --project src/SilverCloud.Aftercare.Api
+```
+
 ## Database, Containers & Kubernetes
 
 - **PostgreSQL schema & seed data** (`db/migrations/001_atelier_schema.sql`, `db/seeds/001_silver_cloud_seed.sql`): relational tables for precious metals, gemstones, catalog pieces, bespoke commissions, and hallmark certificates with constraints, indexes, and `updated_at` triggers.
@@ -343,8 +403,9 @@ HOST=127.0.0.1 PORT=8096 ./build/install/silver-cloud-ring-atelier/bin/silver-cl
 - **Provenance schema migration 003** (`db/migrations/003_provenance_ledger.sql`, `db/seeds/003_provenance_seed.sql`): `gemstone_lots`, `provenance_certificates`, and `custody_ledger_events` tables with lot-code format checks, SHA-256 hex constraints, indexes, and idempotent hallmark seed rows.
 - **Gemology & appraisal schema migration 004** (`db/migrations/004_bespoke_gemology.sql`, `db/seeds/004_gemology_seed.sql`): `gemstone_optical_profiles`, `insurance_appraisals`, `appraisal_care_schedules`, and the `v_vault_appraisal_summary` view with grade/format constraints, SHA-256 fingerprint uniqueness, and idempotent seed records.
 - **Ring atelier schema migration 005** (`db/migrations/005_ring_atelier.sql`, `db/seeds/005_ring_atelier_seed.sql`): `ring_size_chart`, `engraving_fonts`, `metal_engraving_profiles`, `workshop_stages`, `production_commissions`, `production_stage_allocations`, and the `v_workshop_stage_load` view, with quarter-size, reference-format, priority, and date-order constraints, indexes, an `updated_at` trigger, and idempotent chart, profile, stage, commission, and stage-allocation seed rows.
-- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), the Go Provenance Ledger (`:8092`), the Python Bespoke Gemology Engine (`:8094`), the Kotlin Ring Atelier service (`:8096`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001 through 005.
-- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing. `/api/v1/salons`, `/api/v1/appointments`, `/api/v1/deliveries`, and `/concierge` are sent to the Concierge service on port 8090; `/api/v1/certificates` and `/api/v1/ledger` route to the Provenance Ledger on port 8092; `/api/v1/gemology` and `/api/v1/appraisals` route to the Bespoke Gemology Engine on port 8094; `/api/v1/sizing`, `/api/v1/engraving`, and `/api/v1/production` route to the Ring Atelier service on port 8096; remaining `/api` traffic stays with the Atelier API.
+- **Aftercare schema migration 006** (`db/migrations/006_aftercare_claims.sql`, `db/seeds/006_aftercare_claims_seed.sql`): `aftercare_registered_pieces`, `aftercare_repair_operations`, `aftercare_metal_multipliers`, `aftercare_repair_tickets`, `aftercare_estimate_lines`, `aftercare_ticket_events`, and the `v_aftercare_sla_status` view, with certificate and ticket reference formats, seal, issue type, lifecycle status, and amount-balance constraints, a partial unique index allowing one open ticket per piece and issue, an `updated_at` trigger, and idempotent operation, multiplier, registered-piece, ticket, estimate-line, and lifecycle-event seed rows.
+- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), the Go Provenance Ledger (`:8092`), the Python Bespoke Gemology Engine (`:8094`), the Kotlin Ring Atelier service (`:8096`), the C# Aftercare Claims service (`:8098`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001 through 006.
+- **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing. `/api/v1/salons`, `/api/v1/appointments`, `/api/v1/deliveries`, and `/concierge` are sent to the Concierge service on port 8090; `/api/v1/certificates` and `/api/v1/ledger` route to the Provenance Ledger on port 8092; `/api/v1/gemology` and `/api/v1/appraisals` route to the Bespoke Gemology Engine on port 8094; `/api/v1/sizing`, `/api/v1/engraving`, and `/api/v1/production` route to the Ring Atelier service on port 8096; `/api/v1/aftercare` routes to the Aftercare Claims service on port 8098; remaining `/api` traffic stays with the Atelier API.
 
 ## Project structure
 
@@ -366,7 +427,8 @@ silver-cloud-jewelry/
 │   ├── concierge-service/ # C# .NET 8 salon concierge & armored vault delivery API + tests
 │   ├── provenance-ledger/ # Go gemstone provenance, hallmark assay & hash-chained ledger API + tests
 │   ├── bespoke-gemology/  # Python 3 gemological valuation, 4Cs pricing & insurance appraisal API + tests
-│   └── ring-atelier/     # Kotlin/JVM ring sizing, engraving validation & production scheduler API + tests
+│   ├── ring-atelier/     # Kotlin/JVM ring sizing, engraving validation & production scheduler API + tests
+│   └── aftercare-claims/ # C# .NET 8 aftercare, repair ticket, warranty eligibility & SLA service + tests
 ├── db/
 │   ├── migrations/       # PostgreSQL schema migrations
 │   └── seeds/            # Idempotent metals, gemstones & catalog seed SQL
@@ -399,7 +461,7 @@ python3 -m http.server 8000
 scripts\dev.bat
 ```
 
-### Docker Compose (Storefront + Rust API + Concierge + Provenance + Gemology + Ring Atelier + PostgreSQL)
+### Docker Compose (Storefront + Rust API + Concierge + Provenance + Gemology + Ring Atelier + Aftercare + PostgreSQL)
 
 ```bash
 docker compose up --build
@@ -409,6 +471,7 @@ docker compose up --build
 # Provenance ledger: http://localhost:8092/healthz
 # Bespoke gemology: http://localhost:8094/healthz
 # Ring atelier: http://localhost:8096/healthz
+# Aftercare claims: http://localhost:8098/health
 ```
 
 ### Run tests & validation
