@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ring-atelier
+  namespace: silver-cloud
+  labels:
+    app.kubernetes.io/name: ring-atelier
+    app.kubernetes.io/component: ring-sizing-production
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ring-atelier
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ring-atelier
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: ring-atelier
+          image: ghcr.io/natalia-79/silver-cloud-ring-atelier:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8096
+          env:
+            - name: HOST
+              value: "0.0.0.0"
+            - name: PORT
+              value: "8096"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp-storage
+              mountPath: /tmp
+      volumes:
+        - name: tmp-storage
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ring-atelier
+  namespace: silver-cloud
+spec:
+  selector:
+    app.kubernetes.io/name: ring-atelier
+  ports:
+    - name: http
+      port: 8096
+      targetPort: http

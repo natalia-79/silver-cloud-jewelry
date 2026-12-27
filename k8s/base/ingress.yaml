@@ -67,6 +67,27 @@ spec:
                 name: bespoke-gemology
                 port:
                   number: 8094
+          - path: /api/v1/sizing
+            pathType: Prefix
+            backend:
+              service:
+                name: ring-atelier
+                port:
+                  number: 8096
+          - path: /api/v1/engraving
+            pathType: Prefix
+            backend:
+              service:
+                name: ring-atelier
+                port:
+                  number: 8096
+          - path: /api/v1/production
+            pathType: Prefix
+            backend:
+              service:
+                name: ring-atelier
+                port:
+                  number: 8096
           - path: /api
             pathType: Prefix
             backend:

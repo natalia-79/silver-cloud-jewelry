@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 API_PORT="${PORT:-8088}"
 PROVENANCE_PORT="${PROVENANCE_PORT:-8092}"
 GEMOLOGY_PORT="${GEMOLOGY_PORT:-8094}"
+RING_ATELIER_PORT="${RING_ATELIER_PORT:-8096}"
 WEB_PORT="${WEB_PORT:-8000}"
 PIDS=()
 
@@ -26,6 +27,20 @@ if command -v python3 >/dev/null 2>&1; then
   echo "Starting bespoke-gemology (Python) on http://127.0.0.1:${GEMOLOGY_PORT}..."
   (cd "$ROOT_DIR/services/bespoke-gemology" && HOST=127.0.0.1 PORT="$GEMOLOGY_PORT" python3 -m bespoke_gemology) &
   PIDS+=($!)
+fi
+
+RING_ATELIER_DIR="$ROOT_DIR/services/ring-atelier"
+if command -v gradle >/dev/null 2>&1; then
+  echo "Building and starting ring-atelier (Kotlin) on http://127.0.0.1:${RING_ATELIER_PORT}..."
+  (cd "$RING_ATELIER_DIR" && gradle installDist --no-daemon --console=plain --quiet)
+  HOST=127.0.0.1 PORT="$RING_ATELIER_PORT" "$RING_ATELIER_DIR/build/install/silver-cloud-ring-atelier/bin/silver-cloud-ring-atelier" &
+  PIDS+=($!)
+elif [ -x "$RING_ATELIER_DIR/build/install/silver-cloud-ring-atelier/bin/silver-cloud-ring-atelier" ]; then
+  echo "Starting prebuilt ring-atelier (Kotlin) on http://127.0.0.1:${RING_ATELIER_PORT}..."
+  HOST=127.0.0.1 PORT="$RING_ATELIER_PORT" "$RING_ATELIER_DIR/build/install/silver-cloud-ring-atelier/bin/silver-cloud-ring-atelier" &
+  PIDS+=($!)
+else
+  echo "Gradle not found; skipping ring-atelier (requires JDK 21)."
 fi
 
 cleanup() {

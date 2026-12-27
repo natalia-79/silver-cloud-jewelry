@@ -8,5 +8,6 @@ resources:
   - concierge-deployment.yaml
   - provenance-deployment.yaml
   - gemology-deployment.yaml
+  - ring-atelier-deployment.yaml
   - web-deployment.yaml
   - ingress.yaml
