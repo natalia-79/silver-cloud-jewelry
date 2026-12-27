@@ -109,6 +109,37 @@ jobs:
             -H "Content-Type: application/json" \
             -d '{"pieceType":"ring","metalId":"platinum","asOf":"2026-12-28"}' | grep -q '"dispatchDate"'
 
+  aftercare-claims-dotnet:
+    name: C# Aftercare, Repair & Warranty Claims (Build & Test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/aftercare-claims
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run unit and HTTP integration tests
+        run: dotnet test SilverCloud.Aftercare.sln --configuration Release --verbosity normal
+      - name: Build release
+        run: dotnet build SilverCloud.Aftercare.sln --configuration Release
+      - name: Smoke-test service endpoints
+        run: |
+          ASPNETCORE_URLS=http://127.0.0.1:8098 dotnet src/SilverCloud.Aftercare.Api/bin/Release/net8.0/SilverCloud.Aftercare.Api.dll &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8098/health && break
+            sleep 1
+          done
+          curl -fsS -X POST http://127.0.0.1:8098/api/v1/aftercare/eligibility \
+            -H "Content-Type: application/json" \
+            -d '{"certificateSerial":"SC-2026-0001","verificationSeal":"5c7d9d8d2d70ebb389f555699ca5776dd00934b289090213d7becfd5ab0c27d4","issueType":"manufacturing_defect"}' \
+            | grep -q '"coverage":"covered"'
+          curl -fsS -X POST http://127.0.0.1:8098/api/v1/aftercare/estimates \
+            -H "Content-Type: application/json" \
+            -d '{"certificateSerial":"SC-2026-0002","verificationSeal":"6e7cbef1836d1550b6f77bcbf0d5071f5790f888b04df2c2627446a0877aa7de","issueType":"accidental_damage","lines":[{"operation":"rhodium_replate","quantity":1}]}' \
+            | grep -q '"clientTotalUsd":207'
+
   infra-and-scripts:
     name: Infrastructure, SQL & Scripts Validation
     runs-on: ubuntu-latest
@@ -141,3 +172,5 @@ jobs:
           test -s db/seeds/004_gemology_seed.sql
           test -s db/migrations/005_ring_atelier.sql
           test -s db/seeds/005_ring_atelier_seed.sql
+          test -s db/migrations/006_aftercare_claims.sql
+          test -s db/seeds/006_aftercare_claims_seed.sql

@@ -9,5 +9,6 @@ resources:
   - provenance-deployment.yaml
   - gemology-deployment.yaml
   - ring-atelier-deployment.yaml
+  - aftercare-deployment.yaml
   - web-deployment.yaml
   - ingress.yaml

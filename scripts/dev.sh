@@ -6,6 +6,7 @@ API_PORT="${PORT:-8088}"
 PROVENANCE_PORT="${PROVENANCE_PORT:-8092}"
 GEMOLOGY_PORT="${GEMOLOGY_PORT:-8094}"
 RING_ATELIER_PORT="${RING_ATELIER_PORT:-8096}"
+AFTERCARE_PORT="${AFTERCARE_PORT:-8098}"
 WEB_PORT="${WEB_PORT:-8000}"
 PIDS=()
 
@@ -41,6 +42,16 @@ elif [ -x "$RING_ATELIER_DIR/build/install/silver-cloud-ring-atelier/bin/silver-
   PIDS+=($!)
 else
   echo "Gradle not found; skipping ring-atelier (requires JDK 21)."
+fi
+
+if command -v dotnet >/dev/null 2>&1; then
+  echo "Building and starting aftercare-claims (C# .NET 8) on http://127.0.0.1:${AFTERCARE_PORT}..."
+  (cd "$ROOT_DIR/services/aftercare-claims" && dotnet build SilverCloud.Aftercare.sln --configuration Release --nologo --verbosity quiet)
+  ASPNETCORE_URLS="http://127.0.0.1:${AFTERCARE_PORT}" PROVENANCE_LEDGER_URL="http://127.0.0.1:${PROVENANCE_PORT}" \
+    dotnet "$ROOT_DIR/services/aftercare-claims/src/SilverCloud.Aftercare.Api/bin/Release/net8.0/SilverCloud.Aftercare.Api.dll" &
+  PIDS+=($!)
+else
+  echo "dotnet SDK not found; skipping aftercare-claims (requires .NET 8)."
 fi
 
 cleanup() {

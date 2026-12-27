@@ -5,6 +5,7 @@ if "%PORT%"=="" set PORT=8088
 if "%PROVENANCE_PORT%"=="" set PROVENANCE_PORT=8092
 if "%GEMOLOGY_PORT%"=="" set GEMOLOGY_PORT=8094
 if "%RING_ATELIER_PORT%"=="" set RING_ATELIER_PORT=8096
+if "%AFTERCARE_PORT%"=="" set AFTERCARE_PORT=8098
 if "%WEB_PORT%"=="" set WEB_PORT=8000
 
 echo Building and testing Silver Cloud Atelier API (Rust)...
@@ -41,6 +42,17 @@ if %errorlevel%==0 (
   start "Silver Cloud Ring Atelier" /B cmd /C "set HOST=127.0.0.1&& set PORT=%RING_ATELIER_PORT%&& "%ROOT_DIR%\services\ring-atelier\build\install\silver-cloud-ring-atelier\bin\silver-cloud-ring-atelier.bat""
 ) else (
   echo Gradle not found; skipping ring-atelier - requires JDK 21.
+)
+
+where dotnet >nul 2>nul
+if %errorlevel%==0 (
+  echo Building and starting aftercare-claims on http://127.0.0.1:%AFTERCARE_PORT%...
+  pushd "%ROOT_DIR%\services\aftercare-claims"
+  dotnet build SilverCloud.Aftercare.sln --configuration Release --nologo --verbosity quiet || exit /b 1
+  popd
+  start "Silver Cloud Aftercare Claims" /B cmd /C "set ASPNETCORE_URLS=http://127.0.0.1:%AFTERCARE_PORT%&& set PROVENANCE_LEDGER_URL=http://127.0.0.1:%PROVENANCE_PORT%&& dotnet "%ROOT_DIR%\services\aftercare-claims\src\SilverCloud.Aftercare.Api\bin\Release\net8.0\SilverCloud.Aftercare.Api.dll""
+) else (
+  echo dotnet SDK not found; skipping aftercare-claims - requires .NET 8.
 )
 
 echo Starting storefront on http://127.0.0.1:%WEB_PORT%...

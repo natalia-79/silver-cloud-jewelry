@@ -55,6 +55,19 @@ services:
       - "8096:8096"
     restart: unless-stopped
 
+  aftercare-claims:
+    build:
+      context: ./services/aftercare-claims
+      dockerfile: Dockerfile
+    depends_on:
+      - provenance-ledger
+    environment:
+      ASPNETCORE_URLS: "http://+:8098"
+      PROVENANCE_LEDGER_URL: "http://provenance-ledger:8092"
+    ports:
+      - "8098:8098"
+    restart: unless-stopped
+
   web:
     build:
       context: .
@@ -86,6 +99,8 @@ services:
       - ./db/seeds/004_gemology_seed.sql:/docker-entrypoint-initdb.d/08_gemology_seed.sql:ro
       - ./db/migrations/005_ring_atelier.sql:/docker-entrypoint-initdb.d/09_ring_atelier_schema.sql:ro
       - ./db/seeds/005_ring_atelier_seed.sql:/docker-entrypoint-initdb.d/10_ring_atelier_seed.sql:ro
+      - ./db/migrations/006_aftercare_claims.sql:/docker-entrypoint-initdb.d/11_aftercare_schema.sql:ro
+      - ./db/seeds/006_aftercare_claims_seed.sql:/docker-entrypoint-initdb.d/12_aftercare_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U atelier -d silver_cloud"]
       interval: 10s

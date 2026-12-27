@@ -88,6 +88,13 @@ spec:
                 name: ring-atelier
                 port:
                   number: 8096
+          - path: /api/v1/aftercare
+            pathType: Prefix
+            backend:
+              service:
+                name: aftercare-claims
+                port:
+                  number: 8098
           - path: /api
             pathType: Prefix
             backend:
