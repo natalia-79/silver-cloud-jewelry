@@ -20,6 +20,45 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         fsGroup: 10001
+      # When a database is configured, hold startup until PostgreSQL answers and migrations 006 and 007
+      # have been applied (aftercare_repair_tickets.estimate_snapshot exists). Skipped without a database.
+      initContainers:
+        - name: wait-for-aftercare-schema
+          image: postgres:17-alpine
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              if [ -z "${AFTERCARE_DATABASE_URL:-}" ]; then
+                echo "No aftercare database configured; skipping database wait."
+                exit 0
+              fi
+              for i in $(seq 1 60); do
+                ready=$(psql "$AFTERCARE_DATABASE_URL" -tA -c "SELECT COUNT(*) FROM information_schema.columns WHERE table_name = 'aftercare_repair_tickets' AND column_name = 'estimate_snapshot'" 2>/dev/null || echo 0)
+                if [ "$ready" = "1" ]; then
+                  echo "Aftercare schema is ready."
+                  exit 0
+                fi
+                echo "Waiting for PostgreSQL and aftercare migrations 006/007 ($i/60)..."
+                sleep 2
+              done
+              echo "Aftercare schema not ready after 120s."
+              exit 1
+          env:
+            - name: AFTERCARE_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: aftercare-db
+                  key: database-url
+                  optional: true
+          volumeMounts:
+            - name: tmp-storage
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
       containers:
         - name: aftercare-claims
           image: ghcr.io/natalia-79/silver-cloud-aftercare-claims:latest
@@ -34,9 +73,17 @@ spec:
               value: "0"
             - name: PROVENANCE_LEDGER_URL
               value: "http://provenance-ledger:8092"
+            # PostgreSQL persistence is enabled when the optional aftercare-db secret provides a connection string
+            # (Npgsql keyword format or a postgres:// URL).
+            - name: AFTERCARE_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: aftercare-db
+                  key: connection-string
+                  optional: true
           readinessProbe:
             httpGet:
-              path: /health
+              path: /ready
               port: http
             initialDelaySeconds: 5
             periodSeconds: 10

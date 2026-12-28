@@ -115,12 +115,37 @@ jobs:
     defaults:
       run:
         working-directory: services/aftercare-claims
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: silver_cloud
+          POSTGRES_USER: atelier
+          POSTGRES_PASSWORD: atelier_local_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atelier -d silver_cloud"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      AFTERCARE_TEST_CONNECTION_STRING: "Host=localhost;Port=5432;Database=silver_cloud;Username=atelier;Password=atelier_local_dev"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Run unit and HTTP integration tests
+      - name: Apply database migrations and seeds
+        working-directory: .
+        env:
+          PGPASSWORD: atelier_local_dev
+        run: |
+          for n in 001 002 003 004 005 006 007; do
+            psql -h localhost -U atelier -d silver_cloud -v ON_ERROR_STOP=1 -q -f db/migrations/${n}_*.sql
+            psql -h localhost -U atelier -d silver_cloud -v ON_ERROR_STOP=1 -q -f db/seeds/${n}_*.sql
+          done
+      - name: Run unit, HTTP, and PostgreSQL integration tests
         run: dotnet test SilverCloud.Aftercare.sln --configuration Release --verbosity normal
       - name: Build release
         run: dotnet build SilverCloud.Aftercare.sln --configuration Release
@@ -139,6 +164,27 @@ jobs:
             -H "Content-Type: application/json" \
             -d '{"certificateSerial":"SC-2026-0002","verificationSeal":"6e7cbef1836d1550b6f77bcbf0d5071f5790f888b04df2c2627446a0877aa7de","issueType":"accidental_damage","lines":[{"operation":"rhodium_replate","quantity":1}]}' \
             | grep -q '"clientTotalUsd":207'
+
+      - name: Smoke-test PostgreSQL persistence across restarts
+        env:
+          AFTERCARE_DB: postgres
+          AFTERCARE_CONNECTION_STRING: "Host=localhost;Port=5432;Database=silver_cloud;Username=atelier;Password=atelier_local_dev"
+        run: |
+          start() {
+            ASPNETCORE_URLS=http://127.0.0.1:8099 dotnet src/SilverCloud.Aftercare.Api/bin/Release/net8.0/SilverCloud.Aftercare.Api.dll &
+            for i in $(seq 1 30); do
+              curl -fsS http://127.0.0.1:8099/ready && break
+              sleep 1
+            done
+          }
+          start
+          curl -fsS http://127.0.0.1:8099/health | grep -q '"backend":"postgres"'
+          ref=$(curl -fsS -X POST http://127.0.0.1:8099/api/v1/aftercare/tickets             -H "Content-Type: application/json"             -d '{"certificateSerial":"SC-2026-0003","verificationSeal":"988445946c1814cb9973a336463b1f2656e1a89ce38f98689ab93e49d3e5353c","issueType":"accidental_damage","description":"Chain kinked during travel.","lines":[{"operation":"polish_refinish","quantity":1}]}'             | grep -o '"reference":"[^"]*"' | head -n1 | cut -d '"' -f4)
+          curl -fsS -X POST "http://127.0.0.1:8099/api/v1/aftercare/tickets/${ref}/transitions"             -H "Content-Type: application/json" -d '{"action":"start_review","actor":"M. Okafor"}' | grep -q '"status":"eligibility_review"'
+          pkill -f SilverCloud.Aftercare.Api.dll || true
+          sleep 1
+          start
+          curl -fsS "http://127.0.0.1:8099/api/v1/aftercare/tickets/${ref}" | grep -q '"status":"eligibility_review"'
 
   infra-and-scripts:
     name: Infrastructure, SQL & Scripts Validation
@@ -174,3 +220,5 @@ jobs:
           test -s db/seeds/005_ring_atelier_seed.sql
           test -s db/migrations/006_aftercare_claims.sql
           test -s db/seeds/006_aftercare_claims_seed.sql
+          test -s db/migrations/007_aftercare_persistence.sql
+          test -s db/seeds/007_aftercare_persistence_seed.sql

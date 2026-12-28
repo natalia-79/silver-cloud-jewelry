@@ -60,6 +60,8 @@ test -s "$ROOT_DIR/db/migrations/005_ring_atelier.sql"
 test -s "$ROOT_DIR/db/seeds/005_ring_atelier_seed.sql"
 test -s "$ROOT_DIR/db/migrations/006_aftercare_claims.sql"
 test -s "$ROOT_DIR/db/seeds/006_aftercare_claims_seed.sql"
+test -s "$ROOT_DIR/db/migrations/007_aftercare_persistence.sql"
+test -s "$ROOT_DIR/db/seeds/007_aftercare_persistence_seed.sql"
 for f in "$ROOT_DIR"/k8s/base/*.yaml "$ROOT_DIR/docker-compose.yml"; do
   test -s "$f"
 done

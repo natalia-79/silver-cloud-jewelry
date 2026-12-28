@@ -60,10 +60,15 @@ services:
       context: ./services/aftercare-claims
       dockerfile: Dockerfile
     depends_on:
-      - provenance-ledger
+      provenance-ledger:
+        condition: service_started
+      postgres:
+        condition: service_healthy
     environment:
       ASPNETCORE_URLS: "http://+:8098"
       PROVENANCE_LEDGER_URL: "http://provenance-ledger:8092"
+      AFTERCARE_DB: "${AFTERCARE_DB:-postgres}"
+      ConnectionStrings__Aftercare: "Host=postgres;Port=5432;Database=silver_cloud;Username=atelier;Password=${POSTGRES_PASSWORD:-atelier_local_dev}"
     ports:
       - "8098:8098"
     restart: unless-stopped
@@ -101,6 +106,8 @@ services:
       - ./db/seeds/005_ring_atelier_seed.sql:/docker-entrypoint-initdb.d/10_ring_atelier_seed.sql:ro
       - ./db/migrations/006_aftercare_claims.sql:/docker-entrypoint-initdb.d/11_aftercare_schema.sql:ro
       - ./db/seeds/006_aftercare_claims_seed.sql:/docker-entrypoint-initdb.d/12_aftercare_seed.sql:ro
+      - ./db/migrations/007_aftercare_persistence.sql:/docker-entrypoint-initdb.d/13_aftercare_persistence_schema.sql:ro
+      - ./db/seeds/007_aftercare_persistence_seed.sql:/docker-entrypoint-initdb.d/14_aftercare_persistence_seed.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U atelier -d silver_cloud"]
       interval: 10s
