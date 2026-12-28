@@ -1,40 +1,43 @@
 using System.Text.RegularExpressions;
 using SilverCloud.Aftercare.Api.Models;
+using SilverCloud.Aftercare.Api.Services.Persistence;
 
 namespace SilverCloud.Aftercare.Api.Services;
 
-/// <summary>In-memory aftercare registry, estimator, and repair ticket workflow.</summary>
+/// <summary>
+/// Aftercare registry, estimator, and repair ticket workflow. State is held by an
+/// <see cref="IAftercareRepository"/> (in-memory by default, PostgreSQL when configured); every
+/// operation runs as one serialized unit of work against that store.
+/// </summary>
 public sealed partial class AftercareStore
 {
-    private readonly object _gate = new();
-    private readonly Dictionary<string, RegisteredPiece> _pieces = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, RepairTicket> _tickets = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, DateOnly> _lastWearCare = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _complimentaryResizeUsed = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IAftercareRepository _repository;
     private readonly IProvenanceVerifier _verifier;
     private readonly TimeProvider _clock;
-    private int _sequence;
 
     [GeneratedRegex("^SC-[0-9]{4}-[0-9]{4}$")]
     private static partial Regex SerialPattern();
 
-    public AftercareStore(IProvenanceVerifier verifier, TimeProvider clock)
+    public AftercareStore(IProvenanceVerifier verifier, TimeProvider clock, IAftercareRepository? repository = null)
     {
         _verifier = verifier;
         _clock = clock;
-        Seed();
+        _repository = repository ?? new InMemoryAftercareRepository();
     }
+
+    /// <summary>Store backend identifier: <c>memory</c> or <c>postgres</c>.</summary>
+    public string StoreBackend => _repository.Backend;
+
+    public Task<StoreHealth> CheckStoreHealthAsync(CancellationToken ct = default) => _repository.CheckHealthAsync(ct);
 
     public DateOnly Today => DateOnly.FromDateTime(_clock.GetUtcNow().UtcDateTime);
 
-    public int PieceCount { get { lock (_gate) return _pieces.Count; } }
+    public int PieceCount => _repository.Execute(s => s.Pieces.Count);
 
-    public int TicketCount { get { lock (_gate) return _tickets.Count; } }
+    public int TicketCount => _repository.Execute(s => s.Tickets.Count);
 
-    public IReadOnlyList<RegisteredPiece> ListPieces()
-    {
-        lock (_gate) return _pieces.Values.OrderBy(p => p.CertificateSerial, StringComparer.Ordinal).ToList();
-    }
+    public IReadOnlyList<RegisteredPiece> ListPieces() =>
+        _repository.Execute(s => (IReadOnlyList<RegisteredPiece>)s.Pieces.Values.OrderBy(p => p.CertificateSerial, StringComparer.Ordinal).ToList());
 
     public async Task<ServiceResult<EligibilityDecision>> AssessEligibilityAsync(EligibilityRequest request, CancellationToken ct = default)
     {
@@ -45,11 +48,14 @@ public sealed partial class AftercareStore
                 $"issueType must be one of: {string.Join(", ", IssueTypes.All)}.");
         }
 
-        var lookup = LookupPiece(request.CertificateSerial);
-        if (!lookup.Succeeded) return ServiceResult<EligibilityDecision>.Fail(lookup.Kind, lookup.Message!);
+        return await _repository.ExecuteAsync(async s =>
+        {
+            var lookup = LookupPiece(s, request.CertificateSerial);
+            if (!lookup.Succeeded) return ServiceResult<EligibilityDecision>.Fail(lookup.Kind, lookup.Message!);
 
-        var decision = await DecideAsync(lookup.Value!, request.VerificationSeal, issue, request.ThirdPartyRepair, request.SizeChange, request.AsOf ?? Today, ct);
-        return ServiceResult<EligibilityDecision>.Ok(decision);
+            var decision = await DecideAsync(s, lookup.Value!, request.VerificationSeal, issue, request.ThirdPartyRepair, request.SizeChange, request.AsOf ?? Today, ct);
+            return ServiceResult<EligibilityDecision>.Ok(decision);
+        }, ct);
     }
 
     public async Task<ServiceResult<CostEstimate>> EstimateAsync(EstimateRequest request, CancellationToken ct = default)
@@ -68,17 +74,20 @@ public sealed partial class AftercareStore
                 $"priority must be one of: {string.Join(", ", Priorities.SlaBusinessDays.Keys)}.");
         }
 
-        var lookup = LookupPiece(request.CertificateSerial);
-        if (!lookup.Succeeded) return ServiceResult<CostEstimate>.Fail(lookup.Kind, lookup.Message!);
-        var piece = lookup.Value!;
+        return await _repository.ExecuteAsync(async s =>
+        {
+            var lookup = LookupPiece(s, request.CertificateSerial);
+            if (!lookup.Succeeded) return ServiceResult<CostEstimate>.Fail(lookup.Kind, lookup.Message!);
+            var piece = lookup.Value!;
 
-        var lines = ValidateLines(piece, request.Lines);
-        if (!lines.Succeeded) return ServiceResult<CostEstimate>.Fail(lines.Kind, lines.Message!);
+            var lines = ValidateLines(piece, request.Lines);
+            if (!lines.Succeeded) return ServiceResult<CostEstimate>.Fail(lines.Kind, lines.Message!);
 
-        var asOf = request.AsOf ?? Today;
-        var sizeChange = lines.Value!.Where(l => l.Operation!.Trim().Equals("resize", StringComparison.OrdinalIgnoreCase)).Sum(l => l.SizeChange);
-        var decision = await DecideAsync(piece, request.VerificationSeal, issue, request.ThirdPartyRepair, sizeChange, asOf, ct);
-        return ServiceResult<CostEstimate>.Ok(BuildEstimate(piece, issue, priority, lines.Value!, decision, asOf));
+            var asOf = request.AsOf ?? Today;
+            var sizeChange = lines.Value!.Where(l => l.Operation!.Trim().Equals("resize", StringComparison.OrdinalIgnoreCase)).Sum(l => l.SizeChange);
+            var decision = await DecideAsync(s, piece, request.VerificationSeal, issue, request.ThirdPartyRepair, sizeChange, asOf, ct);
+            return ServiceResult<CostEstimate>.Ok(BuildEstimate(piece, issue, priority, lines.Value!, decision, asOf));
+        }, ct);
     }
 
     public async Task<ServiceResult<RepairTicketView>> OpenTicketAsync(OpenTicketRequest request, CancellationToken ct = default)
@@ -102,32 +111,32 @@ public sealed partial class AftercareStore
             return ServiceResult<RepairTicketView>.Fail(ServiceErrorKind.Validation, "description is required and must be at most 500 characters.");
         }
 
-        var lookup = LookupPiece(request.CertificateSerial);
-        if (!lookup.Succeeded) return ServiceResult<RepairTicketView>.Fail(lookup.Kind, lookup.Message!);
-        var piece = lookup.Value!;
-
-        var lines = ValidateLines(piece, request.Lines);
-        if (!lines.Succeeded) return ServiceResult<RepairTicketView>.Fail(lines.Kind, lines.Message!);
-
-        var receivedOn = request.ReceivedOn ?? Today;
-        if (receivedOn > Today)
+        return await _repository.ExecuteAsync(async s =>
         {
-            return ServiceResult<RepairTicketView>.Fail(ServiceErrorKind.Validation, "receivedOn cannot be in the future.");
-        }
+            var lookup = LookupPiece(s, request.CertificateSerial);
+            if (!lookup.Succeeded) return ServiceResult<RepairTicketView>.Fail(lookup.Kind, lookup.Message!);
+            var piece = lookup.Value!;
 
-        var sizeChange = lines.Value!.Where(l => l.Operation!.Trim().Equals("resize", StringComparison.OrdinalIgnoreCase)).Sum(l => l.SizeChange);
-        var decision = await DecideAsync(piece, request.VerificationSeal, issue, request.ThirdPartyRepair, sizeChange, receivedOn, ct);
-        if (decision.Coverage == Coverage.Ineligible)
-        {
-            return ServiceResult<RepairTicketView>.Fail(ServiceErrorKind.Unprocessable,
-                "Certificate could not be authenticated against the provenance record: " + string.Join(" ", decision.Reasons));
-        }
+            var lines = ValidateLines(piece, request.Lines);
+            if (!lines.Succeeded) return ServiceResult<RepairTicketView>.Fail(lines.Kind, lines.Message!);
 
-        var estimate = BuildEstimate(piece, issue, priority, lines.Value!, decision, receivedOn);
+            var receivedOn = request.ReceivedOn ?? Today;
+            if (receivedOn > Today)
+            {
+                return ServiceResult<RepairTicketView>.Fail(ServiceErrorKind.Validation, "receivedOn cannot be in the future.");
+            }
 
-        lock (_gate)
-        {
-            var open = _tickets.Values.FirstOrDefault(t =>
+            var sizeChange = lines.Value!.Where(l => l.Operation!.Trim().Equals("resize", StringComparison.OrdinalIgnoreCase)).Sum(l => l.SizeChange);
+            var decision = await DecideAsync(s, piece, request.VerificationSeal, issue, request.ThirdPartyRepair, sizeChange, receivedOn, ct);
+            if (decision.Coverage == Coverage.Ineligible)
+            {
+                return ServiceResult<RepairTicketView>.Fail(ServiceErrorKind.Unprocessable,
+                    "Certificate could not be authenticated against the provenance record: " + string.Join(" ", decision.Reasons));
+            }
+
+            var estimate = BuildEstimate(piece, issue, priority, lines.Value!, decision, receivedOn);
+
+            var open = s.Tickets.Values.FirstOrDefault(t =>
                 string.Equals(t.CertificateSerial, piece.CertificateSerial, StringComparison.OrdinalIgnoreCase) &&
                 t.IssueType == issue && !RepairLifecycle.IsTerminal(t.Status));
             if (open is not null)
@@ -136,10 +145,10 @@ public sealed partial class AftercareStore
                     $"Ticket {open.Reference} is already open for {piece.CertificateSerial} ({issue}).");
             }
 
-            _sequence++;
+            s.Sequence++;
             var ticket = new RepairTicket
             {
-                Reference = $"SC-AC-{receivedOn.Year}-{_sequence:D4}",
+                Reference = $"SC-AC-{receivedOn.Year}-{s.Sequence:D4}",
                 CertificateSerial = piece.CertificateSerial,
                 PieceId = piece.PieceId,
                 ClientRef = string.IsNullOrWhiteSpace(request.ClientRef) ? piece.ClientRef : request.ClientRef.Trim(),
@@ -150,14 +159,18 @@ public sealed partial class AftercareStore
                 Status = RepairLifecycle.Received,
                 ReceivedOn = receivedOn,
                 Estimate = estimate,
+                LineSizeChanges = lines.Value!.Select(l => l.SizeChange).ToList(),
             };
             ticket.History.Add(new TicketEvent(1, null, RepairLifecycle.Received, "open", "client", null, At(receivedOn)));
-            _tickets[ticket.Reference] = ticket;
+            s.Tickets[ticket.Reference] = ticket;
             return ServiceResult<RepairTicketView>.Ok(View(ticket, _clock.GetUtcNow()));
-        }
+        }, ct);
     }
 
-    public ServiceResult<RepairTicketView> Transition(string reference, TransitionRequest request)
+    public ServiceResult<RepairTicketView> Transition(string reference, TransitionRequest request) =>
+        _repository.Execute(s => TransitionCore(s, reference, request));
+
+    private ServiceResult<RepairTicketView> TransitionCore(AftercareState s, string reference, TransitionRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Action))
         {
@@ -171,9 +184,8 @@ public sealed partial class AftercareStore
             return ServiceResult<RepairTicketView>.Fail(ServiceErrorKind.Validation, "on cannot be in the future.");
         }
 
-        lock (_gate)
         {
-            if (!_tickets.TryGetValue(reference.Trim(), out var ticket))
+            if (!s.Tickets.TryGetValue(reference.Trim(), out var ticket))
             {
                 return ServiceResult<RepairTicketView>.Fail(ServiceErrorKind.NotFound, $"Ticket '{reference}' was not found.");
             }
@@ -232,42 +244,34 @@ public sealed partial class AftercareStore
 
             if (next == RepairLifecycle.Completed)
             {
-                RecordEntitlementUse(ticket, on);
+                RecordEntitlementUse(s, ticket, on);
             }
 
             return ServiceResult<RepairTicketView>.Ok(View(ticket, _clock.GetUtcNow()));
         }
     }
 
-    public IReadOnlyList<RepairTicketView> ListTickets(string? status, string? priority, string? slaState)
-    {
-        lock (_gate)
+    public IReadOnlyList<RepairTicketView> ListTickets(string? status, string? priority, string? slaState) =>
+        _repository.Execute(s =>
         {
             var now = _clock.GetUtcNow();
-            return _tickets.Values
+            return (IReadOnlyList<RepairTicketView>)s.Tickets.Values
                 .Where(t => status is null || t.Status == status)
                 .Where(t => priority is null || t.Priority == priority)
                 .Select(t => View(t, now))
                 .Where(v => slaState is null || v.Sla.State == slaState)
                 .OrderBy(v => v.Reference, StringComparer.Ordinal)
                 .ToList();
-        }
-    }
+        });
 
-    public RepairTicketView? FindTicket(string reference)
-    {
-        lock (_gate)
-        {
-            return _tickets.TryGetValue(reference.Trim(), out var t) ? View(t, _clock.GetUtcNow()) : null;
-        }
-    }
+    public RepairTicketView? FindTicket(string reference) =>
+        _repository.Execute(s => s.Tickets.TryGetValue(reference.Trim(), out var t) ? View(t, _clock.GetUtcNow()) : null);
 
-    public object SlaSummary()
-    {
-        lock (_gate)
+    public object SlaSummary() =>
+        _repository.Execute(s =>
         {
             var now = _clock.GetUtcNow();
-            var views = _tickets.Values.Select(t => View(t, now)).ToList();
+            var views = s.Tickets.Values.Select(t => View(t, now)).ToList();
             var groups = views.GroupBy(v => v.Sla.State).ToDictionary(g => g.Key, g => g.Count());
             return new
             {
@@ -288,10 +292,9 @@ public sealed partial class AftercareStore
                     .Select(v => new { v.Reference, v.Status, v.Priority, v.Sla.DueOn, v.Sla.State, v.Sla.BusinessDaysRemaining })
                     .ToList(),
             };
-        }
-    }
+        });
 
-    private ServiceResult<RegisteredPiece> LookupPiece(string? serial)
+    private static ServiceResult<RegisteredPiece> LookupPiece(AftercareState s, string? serial)
     {
         if (string.IsNullOrWhiteSpace(serial) || !SerialPattern().IsMatch(serial.Trim()))
         {
@@ -299,15 +302,12 @@ public sealed partial class AftercareStore
                 "certificateSerial is required and must match SC-YYYY-NNNN.");
         }
 
-        lock (_gate)
-        {
-            return _pieces.TryGetValue(serial.Trim(), out var piece)
-                ? ServiceResult<RegisteredPiece>.Ok(piece)
-                : ServiceResult<RegisteredPiece>.Fail(ServiceErrorKind.NotFound, $"No registered piece for certificate '{serial.Trim()}'.");
-        }
+        return s.Pieces.TryGetValue(serial.Trim(), out var piece)
+            ? ServiceResult<RegisteredPiece>.Ok(piece)
+            : ServiceResult<RegisteredPiece>.Fail(ServiceErrorKind.NotFound, $"No registered piece for certificate '{serial.Trim()}'.");
     }
 
-    private async Task<EligibilityDecision> DecideAsync(RegisteredPiece piece, string? seal, string issue, bool thirdParty, decimal sizeChange, DateOnly asOf, CancellationToken ct)
+    private async Task<EligibilityDecision> DecideAsync(AftercareState s, RegisteredPiece piece, string? seal, string issue, bool thirdParty, decimal sizeChange, DateOnly asOf, CancellationToken ct)
     {
         var check = await _verifier.VerifyAsync(piece, seal?.Trim(), ct);
         if (!check.Verified)
@@ -318,11 +318,8 @@ public sealed partial class AftercareStore
 
         DateOnly? lastWear;
         bool resizeUsed;
-        lock (_gate)
-        {
-            lastWear = _lastWearCare.TryGetValue(piece.CertificateSerial, out var d) ? d : null;
-            resizeUsed = _complimentaryResizeUsed.Contains(piece.CertificateSerial);
-        }
+        lastWear = s.LastWearCare.TryGetValue(piece.CertificateSerial, out var d) ? d : null;
+        resizeUsed = s.ComplimentaryResizeUsed.Contains(piece.CertificateSerial);
 
         var outcome = WarrantyPolicy.Evaluate(piece, issue, thirdParty, sizeChange, asOf, lastWear);
         var reasons = outcome.Reasons.ToList();
@@ -469,16 +466,16 @@ public sealed partial class AftercareStore
             decision);
     }
 
-    private void RecordEntitlementUse(RepairTicket ticket, DateOnly on)
+    private static void RecordEntitlementUse(AftercareState s, RepairTicket ticket, DateOnly on)
     {
         if (ticket.Estimate.CoveredTotalUsd <= 0) return;
         if (ticket.IssueType == IssueTypes.WearAndTear)
         {
-            _lastWearCare[ticket.CertificateSerial] = on;
+            s.LastWearCare[ticket.CertificateSerial] = on;
         }
         if (ticket.IssueType == IssueTypes.Resizing)
         {
-            _complimentaryResizeUsed.Add(ticket.CertificateSerial);
+            s.ComplimentaryResizeUsed.Add(ticket.CertificateSerial);
         }
     }
 
@@ -530,21 +527,4 @@ public sealed partial class AftercareStore
     }
 
     private static DateTimeOffset At(DateOnly day) => new(day.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero);
-
-    private void Seed()
-    {
-        // Seals are the HMAC-SHA256 verification seals issued by the provenance ledger for these certificates.
-        RegisteredPiece[] pieces =
-        [
-            new("SC-2026-0001", "lunaria-solitaire", "Lunaria Solitaire", "ring", "platinum", new DateOnly(2026, 3, 14),
-                "5c7d9d8d2d70ebb389f555699ca5776dd00934b289090213d7becfd5ab0c27d4", "CL-2001"),
-            new("SC-2026-0002", "eclipse-halo-ring", "Eclipse Halo Ring", "ring", "white", new DateOnly(2025, 11, 2),
-                "6e7cbef1836d1550b6f77bcbf0d5071f5790f888b04df2c2627446a0877aa7de", "CL-2002"),
-            new("SC-2026-0003", "constellation-chandelier", "Constellation Chandeliers", "earrings", "champagne", new DateOnly(2026, 6, 20),
-                "988445946c1814cb9973a336463b1f2656e1a89ce38f98689ab93e49d3e5353c", "CL-2003"),
-            new("SC-2026-0004", "eternity-tennis", "Eternity Riviere Bracelet", "bracelet", "platinum", new DateOnly(2026, 9, 5),
-                "f42cfebb89ace3acb8371d50b1581cc4ce07e61b05b36a9dc49dc25eb09efde1", "CL-2004"),
-        ];
-        foreach (var p in pieces) _pieces[p.CertificateSerial] = p;
-    }
 }

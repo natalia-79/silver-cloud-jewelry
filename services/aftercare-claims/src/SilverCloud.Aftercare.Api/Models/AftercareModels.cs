@@ -126,6 +126,10 @@ public sealed class RepairTicket
     public DateOnly? ReadyOn { get; set; }
     public DateOnly? ClosedOn { get; set; }
     public List<TicketEvent> History { get; } = new();
+
+    /// <summary>Requested size change per estimate line, in line order; persisted with the quoted lines.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<decimal>? LineSizeChanges { get; set; }
 }
 
 public sealed record RepairTicketView(

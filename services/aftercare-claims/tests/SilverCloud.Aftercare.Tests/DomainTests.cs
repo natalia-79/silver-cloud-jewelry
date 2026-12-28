@@ -15,6 +15,7 @@ internal static class Fixtures
 {
     public const string Seal1 = "5c7d9d8d2d70ebb389f555699ca5776dd00934b289090213d7becfd5ab0c27d4";
     public const string Seal2 = "6e7cbef1836d1550b6f77bcbf0d5071f5790f888b04df2c2627446a0877aa7de";
+    public const string Seal3 = "988445946c1814cb9973a336463b1f2656e1a89ce38f98689ab93e49d3e5353c";
     public const string Seal4 = "f42cfebb89ace3acb8371d50b1581cc4ce07e61b05b36a9dc49dc25eb09efde1";
     public const string WrongSeal = "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
 

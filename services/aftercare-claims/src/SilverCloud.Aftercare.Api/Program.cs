@@ -1,5 +1,6 @@
 using SilverCloud.Aftercare.Api.Models;
 using SilverCloud.Aftercare.Api.Services;
+using SilverCloud.Aftercare.Api.Services.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,18 +25,59 @@ else
     builder.Services.AddSingleton<IProvenanceVerifier, RegistryProvenanceVerifier>();
 }
 
+var storage = AftercareStorage.Resolve(builder.Configuration);
+if (storage.Backend == AftercareStorage.Postgres)
+{
+    var postgres = new PostgresAftercareRepository(storage.ConnectionString!);
+    await postgres.EnsureReadyAsync();
+    builder.Services.AddSingleton<IAftercareRepository>(postgres);
+}
+else
+{
+    builder.Services.AddSingleton<IAftercareRepository, InMemoryAftercareRepository>();
+}
+
 builder.Services.AddSingleton<AftercareStore>();
 
 var app = builder.Build();
 
-app.MapGet("/health", (AftercareStore store) => Results.Ok(new
+app.MapGet("/health", async (AftercareStore store, CancellationToken ct) =>
 {
-    status = "ok",
-    service = "silver-cloud-aftercare-claims",
-    registeredPieces = store.PieceCount,
-    tickets = store.TicketCount,
-    provenanceVerification = string.IsNullOrWhiteSpace(ledgerUrl) ? "registry" : "provenance_ledger",
-}));
+    var health = await store.CheckStoreHealthAsync(ct);
+    // Liveness stays 200 while the process is running; /ready reports store availability.
+    if (!health.Healthy)
+    {
+        return Results.Ok(new
+        {
+            status = "degraded",
+            service = "silver-cloud-aftercare-claims",
+            provenanceVerification = string.IsNullOrWhiteSpace(ledgerUrl) ? "registry" : "provenance_ledger",
+            store = new { backend = health.Backend, status = "unavailable", detail = health.Detail },
+        });
+    }
+
+    return Results.Ok(new
+    {
+        status = "ok",
+        service = "silver-cloud-aftercare-claims",
+        registeredPieces = store.PieceCount,
+        tickets = store.TicketCount,
+        provenanceVerification = string.IsNullOrWhiteSpace(ledgerUrl) ? "registry" : "provenance_ledger",
+        store = new { backend = health.Backend, status = "ok" },
+    });
+});
+
+// Readiness reflects the store: 503 when the configured database cannot be reached.
+app.MapGet("/ready", async (AftercareStore store, CancellationToken ct) =>
+{
+    var health = await store.CheckStoreHealthAsync(ct);
+    return Results.Json(new
+    {
+        status = health.Healthy ? "ready" : "not_ready",
+        service = "silver-cloud-aftercare-claims",
+        store = new { backend = health.Backend, status = health.Healthy ? "ok" : "unavailable", detail = health.Detail },
+    }, statusCode: health.Healthy ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
+});
 app.MapGet("/healthz", () => Results.Redirect("/health"));
 
 app.MapGet("/api/v1/aftercare/operations", () => Results.Ok(new
