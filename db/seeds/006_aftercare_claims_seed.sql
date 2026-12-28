@@ -62,14 +62,20 @@ VALUES
         DATE '2026-11-16', DATE '2026-11-30', 0, DATE '2026-11-25', DATE '2026-11-27')
 ON CONFLICT (reference) DO NOTHING;
 
+-- Idempotent whether or not migration 007 has replaced the (reference, operation_code) uniqueness rule.
 INSERT INTO aftercare_estimate_lines (reference, operation_code, quantity, size_change, list_price_usd, covered_usd)
-VALUES
-    ('SC-AC-2026-0001', 'prong_retip',     4, 0,  475.00, 475.00),
-    ('SC-AC-2026-0001', 'polish_refinish', 1, 0,  150.00, 150.00),
-    ('SC-AC-2026-0002', 'resize',          1, -1, 253.00, 0.00),
-    ('SC-AC-2026-0003', 'clasp_repair',    1, 0,  325.00, 325.00),
-    ('SC-AC-2026-0004', 'polish_refinish', 1, 0,  132.00, 132.00)
-ON CONFLICT (reference, operation_code) DO NOTHING;
+SELECT v.reference, v.operation_code, v.quantity, v.size_change, v.list_price_usd, v.covered_usd
+FROM (VALUES
+    ('SC-AC-2026-0001', 'prong_retip',     4::smallint, 0::numeric,  475.00::numeric, 475.00::numeric),
+    ('SC-AC-2026-0001', 'polish_refinish', 1::smallint, 0::numeric,  150.00::numeric, 150.00::numeric),
+    ('SC-AC-2026-0002', 'resize',          1::smallint, -1::numeric, 253.00::numeric, 0.00::numeric),
+    ('SC-AC-2026-0003', 'clasp_repair',    1::smallint, 0::numeric,  325.00::numeric, 325.00::numeric),
+    ('SC-AC-2026-0004', 'polish_refinish', 1::smallint, 0::numeric,  132.00::numeric, 132.00::numeric)
+) AS v(reference, operation_code, quantity, size_change, list_price_usd, covered_usd)
+WHERE NOT EXISTS (
+    SELECT 1 FROM aftercare_estimate_lines l
+    WHERE l.reference = v.reference AND l.operation_code = v.operation_code
+);
 
 INSERT INTO aftercare_ticket_events (reference, sequence_no, from_status, to_status, action, actor, note, occurred_at)
 VALUES
