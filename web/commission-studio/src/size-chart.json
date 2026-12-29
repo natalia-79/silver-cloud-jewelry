@@ -1,0 +1,330 @@
+[
+ {
+  "us": "3",
+  "uk": "F",
+  "eu": 44,
+  "jp": 4,
+  "diameterMm": 14.07,
+  "circumferenceMm": 44.2
+ },
+ {
+  "us": "3.25",
+  "uk": "F 1/2",
+  "eu": 45,
+  "jp": 5,
+  "diameterMm": 14.27,
+  "circumferenceMm": 44.84
+ },
+ {
+  "us": "3.5",
+  "uk": "G",
+  "eu": 45.5,
+  "jp": 5,
+  "diameterMm": 14.47,
+  "circumferenceMm": 45.47
+ },
+ {
+  "us": "3.75",
+  "uk": "G 1/2",
+  "eu": 46,
+  "jp": 6,
+  "diameterMm": 14.68,
+  "circumferenceMm": 46.11
+ },
+ {
+  "us": "4",
+  "uk": "H",
+  "eu": 47,
+  "jp": 7,
+  "diameterMm": 14.88,
+  "circumferenceMm": 46.75
+ },
+ {
+  "us": "4.25",
+  "uk": "H 1/2",
+  "eu": 47.5,
+  "jp": 7,
+  "diameterMm": 15.08,
+  "circumferenceMm": 47.39
+ },
+ {
+  "us": "4.5",
+  "uk": "I",
+  "eu": 48,
+  "jp": 8,
+  "diameterMm": 15.29,
+  "circumferenceMm": 48.03
+ },
+ {
+  "us": "4.75",
+  "uk": "J",
+  "eu": 48.8,
+  "jp": 9,
+  "diameterMm": 15.49,
+  "circumferenceMm": 48.67
+ },
+ {
+  "us": "5",
+  "uk": "J 1/2",
+  "eu": 49.3,
+  "jp": 9,
+  "diameterMm": 15.69,
+  "circumferenceMm": 49.3
+ },
+ {
+  "us": "5.25",
+  "uk": "K",
+  "eu": 50,
+  "jp": 10,
+  "diameterMm": 15.9,
+  "circumferenceMm": 49.94
+ },
+ {
+  "us": "5.5",
+  "uk": "K 1/2",
+  "eu": 50.6,
+  "jp": 10,
+  "diameterMm": 16.1,
+  "circumferenceMm": 50.58
+ },
+ {
+  "us": "5.75",
+  "uk": "L",
+  "eu": 51.2,
+  "jp": 11,
+  "diameterMm": 16.3,
+  "circumferenceMm": 51.22
+ },
+ {
+  "us": "6",
+  "uk": "L 1/2",
+  "eu": 51.9,
+  "jp": 12,
+  "diameterMm": 16.51,
+  "circumferenceMm": 51.86
+ },
+ {
+  "us": "6.25",
+  "uk": "M",
+  "eu": 52.5,
+  "jp": 12,
+  "diameterMm": 16.71,
+  "circumferenceMm": 52.5
+ },
+ {
+  "us": "6.5",
+  "uk": "M 1/2",
+  "eu": 53.1,
+  "jp": 13,
+  "diameterMm": 16.91,
+  "circumferenceMm": 53.13
+ },
+ {
+  "us": "6.75",
+  "uk": "N",
+  "eu": 53.8,
+  "jp": 13,
+  "diameterMm": 17.12,
+  "circumferenceMm": 53.77
+ },
+ {
+  "us": "7",
+  "uk": "N 1/2",
+  "eu": 54.4,
+  "jp": 14,
+  "diameterMm": 17.32,
+  "circumferenceMm": 54.41
+ },
+ {
+  "us": "7.25",
+  "uk": "O",
+  "eu": 55.1,
+  "jp": 14,
+  "diameterMm": 17.52,
+  "circumferenceMm": 55.05
+ },
+ {
+  "us": "7.5",
+  "uk": "O 1/2",
+  "eu": 55.7,
+  "jp": 15,
+  "diameterMm": 17.73,
+  "circumferenceMm": 55.69
+ },
+ {
+  "us": "7.75",
+  "uk": "P",
+  "eu": 56.3,
+  "jp": 16,
+  "diameterMm": 17.93,
+  "circumferenceMm": 56.33
+ },
+ {
+  "us": "8",
+  "uk": "P 1/2",
+  "eu": 57,
+  "jp": 16,
+  "diameterMm": 18.13,
+  "circumferenceMm": 56.96
+ },
+ {
+  "us": "8.25",
+  "uk": "Q",
+  "eu": 57.6,
+  "jp": 17,
+  "diameterMm": 18.34,
+  "circumferenceMm": 57.6
+ },
+ {
+  "us": "8.5",
+  "uk": "Q 1/2",
+  "eu": 58.3,
+  "jp": 17,
+  "diameterMm": 18.54,
+  "circumferenceMm": 58.24
+ },
+ {
+  "us": "8.75",
+  "uk": "R",
+  "eu": 58.9,
+  "jp": 18,
+  "diameterMm": 18.74,
+  "circumferenceMm": 58.88
+ },
+ {
+  "us": "9",
+  "uk": "R 1/2",
+  "eu": 59.5,
+  "jp": 18,
+  "diameterMm": 18.95,
+  "circumferenceMm": 59.52
+ },
+ {
+  "us": "9.25",
+  "uk": "S",
+  "eu": 60.2,
+  "jp": 19,
+  "diameterMm": 19.15,
+  "circumferenceMm": 60.16
+ },
+ {
+  "us": "9.5",
+  "uk": "S 1/2",
+  "eu": 60.8,
+  "jp": 19,
+  "diameterMm": 19.35,
+  "circumferenceMm": 60.79
+ },
+ {
+  "us": "9.75",
+  "uk": "T",
+  "eu": 61.4,
+  "jp": 20,
+  "diameterMm": 19.55,
+  "circumferenceMm": 61.43
+ },
+ {
+  "us": "10",
+  "uk": "T 1/2",
+  "eu": 62.1,
+  "jp": 20,
+  "diameterMm": 19.76,
+  "circumferenceMm": 62.07
+ },
+ {
+  "us": "10.25",
+  "uk": "U",
+  "eu": 62.7,
+  "jp": 21,
+  "diameterMm": 19.96,
+  "circumferenceMm": 62.71
+ },
+ {
+  "us": "10.5",
+  "uk": "U 1/2",
+  "eu": 63.4,
+  "jp": 22,
+  "diameterMm": 20.16,
+  "circumferenceMm": 63.35
+ },
+ {
+  "us": "10.75",
+  "uk": "V",
+  "eu": 64,
+  "jp": 22,
+  "diameterMm": 20.37,
+  "circumferenceMm": 63.99
+ },
+ {
+  "us": "11",
+  "uk": "V 1/2",
+  "eu": 64.6,
+  "jp": 23,
+  "diameterMm": 20.57,
+  "circumferenceMm": 64.63
+ },
+ {
+  "us": "11.25",
+  "uk": "W",
+  "eu": 65.3,
+  "jp": 23,
+  "diameterMm": 20.77,
+  "circumferenceMm": 65.26
+ },
+ {
+  "us": "11.5",
+  "uk": "W 1/2",
+  "eu": 65.9,
+  "jp": 24,
+  "diameterMm": 20.98,
+  "circumferenceMm": 65.9
+ },
+ {
+  "us": "11.75",
+  "uk": "X",
+  "eu": 66.6,
+  "jp": 25,
+  "diameterMm": 21.18,
+  "circumferenceMm": 66.54
+ },
+ {
+  "us": "12",
+  "uk": "X 1/2",
+  "eu": 67.2,
+  "jp": 25,
+  "diameterMm": 21.38,
+  "circumferenceMm": 67.18
+ },
+ {
+  "us": "12.25",
+  "uk": "Y",
+  "eu": 67.8,
+  "jp": 26,
+  "diameterMm": 21.59,
+  "circumferenceMm": 67.82
+ },
+ {
+  "us": "12.5",
+  "uk": "Z",
+  "eu": 68.5,
+  "jp": 26,
+  "diameterMm": 21.79,
+  "circumferenceMm": 68.46
+ },
+ {
+  "us": "12.75",
+  "uk": "Z 1/2",
+  "eu": 69.1,
+  "jp": 27,
+  "diameterMm": 21.99,
+  "circumferenceMm": 69.09
+ },
+ {
+  "us": "13",
+  "uk": "Z+1",
+  "eu": 69.7,
+  "jp": 27,
+  "diameterMm": 22.2,
+  "circumferenceMm": 69.73
+ }
+]

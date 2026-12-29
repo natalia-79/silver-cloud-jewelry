@@ -1,0 +1,356 @@
+{
+  "valuation": {
+    "piece_type": "ring",
+    "metal": "platinum",
+    "metal_name": "950 Platinum",
+    "gemstone": "diamond",
+    "gemstone_name": "White Diamond",
+    "carat_weight": 1.5,
+    "clarity": "VVS1",
+    "pave_halo": false,
+    "engraving": "Moonlight",
+    "delivery_tier": "standard_armored",
+    "currency": "USD",
+    "estimated_weight_grams": 7.1,
+    "lead_time_weeks": 4,
+    "hallmark_preview": "SC-PT950-VVS1-150",
+    "breakdown": {
+      "base_craft_usd": 2400,
+      "metal_value_usd": 653,
+      "gemstone_value_usd": 4461,
+      "pave_halo_usd": 0,
+      "engraving_usd": 140,
+      "certification_usd": 160,
+      "insured_delivery_usd": 0
+    },
+    "total_usd": 7814
+  },
+  "gemology": {
+    "specification": {
+      "piece_name": "Bespoke White Diamond Ring",
+      "piece_id": null,
+      "client_ref": null,
+      "gemstone_id": "diamond",
+      "gemstone_name": "White Diamond",
+      "metal_id": "platinum",
+      "metal_name": "950 Platinum",
+      "hallmark_code": "PT950",
+      "carat_weight": 1.5,
+      "accent_carat_weight": 0.0,
+      "metal_weight_grams": 7.1,
+      "clarity_grade": "VVS1",
+      "color_grade": "F",
+      "cut_grade": "EXCELLENT",
+      "origin": "atelier_select",
+      "treatment": "untreated",
+      "setting_style": "solitaire",
+      "certification_lab": "GIA",
+      "territory": "us_general"
+    },
+    "valuation": {
+      "effective_per_carat_usd": 5793.78,
+      "carat_step_multiplier": 1.52,
+      "center_stone_usd": 8690.67,
+      "accent_stones_usd": 0.0,
+      "metal_melt_usd": 653.2,
+      "metal_fabricated_usd": 881.82,
+      "setting_craftsmanship_usd": 420.0,
+      "fair_market_value_usd": 9992.49,
+      "retail_replacement_value_usd": 11791.14,
+      "annual_insurance_estimate_usd": 170.97,
+      "sovereign_vault_recommended": false
+    },
+    "care_advisory": {
+      "mohs_hardness": 10.0,
+      "refractive_index": "2.417",
+      "ultrasonic_safe": true,
+      "steam_clean_safe": true,
+      "prong_inspection_interval_months": 12,
+      "requires_rhodium_replating": false,
+      "rhodium_replating_interval_months": null,
+      "care_notes": "Safe for ultrasonic and steam cleaning unless fracture-filled; inspect prongs annually."
+    },
+    "fingerprint_sha256": "ed2eabc0176f6b4bfdfbaf6c19ce6ec961c86d336af17ddeac623180810405ce"
+  },
+  "sizing": {
+    "conversion": {
+      "input": {
+        "system": "US",
+        "size": "6.5"
+      },
+      "equivalents": {
+        "us": "6.5",
+        "uk": "M 1/2",
+        "eu": 53.1,
+        "jp": 13,
+        "diameterMm": 16.91,
+        "circumferenceMm": 53.13
+      },
+      "exactMatch": true,
+      "note": null
+    }
+  },
+  "engraving": {
+    "valid": true,
+    "normalizedText": "Moonlight",
+    "characterCount": 9,
+    "maxCharacters": 20,
+    "font": "roman_serif",
+    "metalId": "platinum",
+    "location": "inside_band",
+    "technique": "laser_engraved",
+    "engravingHeightMm": 1.44,
+    "estimatedWidthMm": 9.33,
+    "availableWidthMm": 21.25,
+    "depthMm": 0.2,
+    "benchMinutes": 26,
+    "surchargeUsd": 60,
+    "errors": [],
+    "warnings": []
+  },
+  "production": {
+    "reference": null,
+    "clientRef": null,
+    "pieceId": null,
+    "pieceType": "ring",
+    "metalId": "platinum",
+    "priority": "standard",
+    "startDate": "2026-12-29",
+    "completionDate": "2027-01-06",
+    "dispatchDate": "2027-01-07",
+    "businessDays": 5,
+    "leadTimeWeeks": 1,
+    "totalBenchHours": 10.8,
+    "neededBy": null,
+    "meetsNeededBy": null,
+    "stages": [
+      {
+        "stage": "design_approval",
+        "label": "Design approval & wax modelling",
+        "hours": 1.5,
+        "startDate": "2026-12-29",
+        "endDate": "2026-12-29"
+      },
+      {
+        "stage": "casting",
+        "label": "Casting & forging",
+        "hours": 4,
+        "startDate": "2026-12-30",
+        "endDate": "2026-12-30"
+      },
+      {
+        "stage": "stone_setting",
+        "label": "Stone setting",
+        "hours": 2,
+        "startDate": "2027-01-04",
+        "endDate": "2027-01-04"
+      },
+      {
+        "stage": "hallmarking",
+        "label": "Assay & hallmarking",
+        "hours": 0.8,
+        "startDate": "2027-01-05",
+        "endDate": "2027-01-05"
+      },
+      {
+        "stage": "finishing_qc",
+        "label": "Finishing, polishing & quality control",
+        "hours": 2.5,
+        "startDate": "2027-01-06",
+        "endDate": "2027-01-06"
+      }
+    ],
+    "notes": []
+  },
+  "booked": {
+    "reference": "SC-MTO-2026-0001",
+    "clientRef": "CL-2201",
+    "pieceId": "lunaria-solitaire",
+    "pieceType": "ring",
+    "metalId": "platinum",
+    "priority": "standard",
+    "startDate": "2026-11-30",
+    "completionDate": "2026-12-07",
+    "dispatchDate": "2026-12-08",
+    "businessDays": 6,
+    "leadTimeWeeks": 2,
+    "totalBenchHours": 11.41,
+    "neededBy": null,
+    "meetsNeededBy": null,
+    "stages": [
+      {
+        "stage": "design_approval",
+        "label": "Design approval & wax modelling",
+        "hours": 1.5,
+        "startDate": "2026-11-30",
+        "endDate": "2026-11-30"
+      },
+      {
+        "stage": "casting",
+        "label": "Casting & forging",
+        "hours": 4,
+        "startDate": "2026-12-01",
+        "endDate": "2026-12-01"
+      },
+      {
+        "stage": "stone_setting",
+        "label": "Stone setting",
+        "hours": 2,
+        "startDate": "2026-12-02",
+        "endDate": "2026-12-02"
+      },
+      {
+        "stage": "engraving",
+        "label": "Engraving",
+        "hours": 0.61,
+        "startDate": "2026-12-03",
+        "endDate": "2026-12-03"
+      },
+      {
+        "stage": "hallmarking",
+        "label": "Assay & hallmarking",
+        "hours": 0.8,
+        "startDate": "2026-12-04",
+        "endDate": "2026-12-04"
+      },
+      {
+        "stage": "finishing_qc",
+        "label": "Finishing, polishing & quality control",
+        "hours": 2.5,
+        "startDate": "2026-12-07",
+        "endDate": "2026-12-07"
+      }
+    ],
+    "notes": [],
+    "status": "scheduled",
+    "bookedAt": "2026-11-30"
+  },
+  "ticket": {
+    "reference": "SC-AC-2026-0001",
+    "certificateSerial": "SC-2026-0002",
+    "pieceId": "eclipse-halo-ring",
+    "clientRef": "CL-2002",
+    "issueType": "accidental_damage",
+    "description": "Surface scratches after travel.",
+    "priority": "standard",
+    "coverage": "chargeable",
+    "status": "received",
+    "receivedOn": "2026-12-29",
+    "estimate": {
+      "certificateSerial": "SC-2026-0002",
+      "metalId": "white",
+      "issueType": "accidental_damage",
+      "coverage": "chargeable",
+      "priority": "standard",
+      "lines": [
+        {
+          "operation": "polish_refinish",
+          "displayName": "Polish & refinish",
+          "quantity": 1,
+          "unitPriceUsd": 138.0,
+          "listPriceUsd": 138.0,
+          "coveredUsd": 0,
+          "clientPaysUsd": 138.0,
+          "benchDays": 2,
+          "coverageNote": "Chargeable repair."
+        }
+      ],
+      "listTotalUsd": 138.0,
+      "coveredTotalUsd": 0,
+      "clientTotalUsd": 138.0,
+      "estimatedBenchDays": 2,
+      "estimatedReadyDate": "2026-12-31",
+      "eligibility": {
+        "certificateSerial": "SC-2026-0002",
+        "issueType": "accidental_damage",
+        "coverage": "chargeable",
+        "sealVerified": true,
+        "verificationSource": "registry",
+        "warrantyActive": true,
+        "reasons": [
+          "Accidental damage (impact, loss, chemical exposure) is excluded from warranty and quoted as a paid repair."
+        ],
+        "assessedOn": "2026-12-29"
+      }
+    },
+    "pausedBusinessDays": 0,
+    "readyOn": null,
+    "closedOn": null,
+    "allowedActions": [
+      "cancel",
+      "start_review"
+    ],
+    "sla": {
+      "priority": "standard",
+      "targetBusinessDays": 10,
+      "startedOn": "2026-12-29",
+      "dueOn": "2027-01-12",
+      "pausedBusinessDays": 0,
+      "businessDaysElapsed": 0,
+      "businessDaysRemaining": 10,
+      "state": "on_track",
+      "paused": false,
+      "evaluatedAt": "2026-12-29T06:57:35.420456+00:00"
+    },
+    "history": [
+      {
+        "sequence": 1,
+        "fromStatus": null,
+        "toStatus": "received",
+        "action": "open",
+        "actor": "client",
+        "note": null,
+        "occurredAt": "2026-12-29T12:00:00+00:00"
+      }
+    ]
+  },
+  "repair": {
+    "certificateSerial": "SC-2026-0002",
+    "metalId": "white",
+    "issueType": "accidental_damage",
+    "coverage": "chargeable",
+    "priority": "standard",
+    "lines": [
+      {
+        "operation": "polish_refinish",
+        "displayName": "Polish & refinish",
+        "quantity": 1,
+        "unitPriceUsd": 138.0,
+        "listPriceUsd": 138.0,
+        "coveredUsd": 0,
+        "clientPaysUsd": 138.0,
+        "benchDays": 2,
+        "coverageNote": "Chargeable repair."
+      }
+    ],
+    "listTotalUsd": 138.0,
+    "coveredTotalUsd": 0,
+    "clientTotalUsd": 138.0,
+    "estimatedBenchDays": 2,
+    "estimatedReadyDate": "2026-12-31",
+    "eligibility": {
+      "certificateSerial": "SC-2026-0002",
+      "issueType": "accidental_damage",
+      "coverage": "chargeable",
+      "sealVerified": true,
+      "verificationSource": "registry",
+      "warrantyActive": true,
+      "reasons": [
+        "Accidental damage (impact, loss, chemical exposure) is excluded from warranty and quoted as a paid repair."
+      ],
+      "assessedOn": "2026-12-29"
+    }
+  },
+  "commission": {
+    "reference": "SC-2026-0001",
+    "piece_type": "ring",
+    "metal": "platinum",
+    "gemstone": "diamond",
+    "carat_weight": 1.5,
+    "total_usd": 7814,
+    "lead_time_weeks": 4,
+    "hallmark_preview": "SC-PT950-VVS1-150",
+    "client_name": "Elena Hart",
+    "client_email": "elena@example.com"
+  }
+}

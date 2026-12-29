@@ -1,0 +1,42 @@
+{
+  "diamond": {
+    "mohs_hardness": 10.0,
+    "refractive_index": "2.417",
+    "ultrasonic_safe": true,
+    "steam_clean_safe": true,
+    "inspection_interval_months": 12,
+    "care_notes": "Safe for ultrasonic and steam cleaning unless fracture-filled; inspect prongs annually."
+  },
+  "sapphire": {
+    "mohs_hardness": 9.0,
+    "refractive_index": "1.762-1.770",
+    "ultrasonic_safe": true,
+    "steam_clean_safe": true,
+    "inspection_interval_months": 12,
+    "care_notes": "Durable for daily wear; avoid ultrasonic cleaning if heavily included or lattice-diffused."
+  },
+  "emerald": {
+    "mohs_hardness": 7.5,
+    "refractive_index": "1.577-1.583",
+    "ultrasonic_safe": false,
+    "steam_clean_safe": false,
+    "inspection_interval_months": 6,
+    "care_notes": "Never use ultrasonic or steam cleaners; clean gently with lukewarm water and mild soap to preserve cedarwood oil clarity."
+  },
+  "moonstone": {
+    "mohs_hardness": 6.0,
+    "refractive_index": "1.518-1.526",
+    "ultrasonic_safe": false,
+    "steam_clean_safe": false,
+    "inspection_interval_months": 6,
+    "care_notes": "Sensitive to thermal shock and sharp impacts due to two-directional cleavage; clean with soft damp cloth only."
+  },
+  "pearl": {
+    "mohs_hardness": 3.5,
+    "refractive_index": "1.530-1.685",
+    "ultrasonic_safe": false,
+    "steam_clean_safe": false,
+    "inspection_interval_months": 6,
+    "care_notes": "Apply perfume and cosmetics before wearing; wipe with a dry chamois after each wear and restring silk strands annually."
+  }
+}
