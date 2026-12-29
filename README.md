@@ -405,6 +405,59 @@ ASPNETCORE_URLS=http://127.0.0.1:8098 dotnet run --project src/SilverCloud.After
 # PostgreSQL repository tests run only when AFTERCARE_TEST_CONNECTION_STRING is set; otherwise they are skipped.
 ```
 
+## Connected Bespoke Commission Studio (React)
+
+[Open the Bespoke Commission Studio](https://natalia-79.github.io/silver-cloud-jewelry/commission-studio/). The React and TypeScript application in `web/commission-studio` connects the customer experience to the atelier services. It is linked from the main storefront and keeps the original Custom Studio available.
+
+- **Design proposal**: sends the design to Rust valuations, Python gemology, and Kotlin sizing, engraving, and production estimates. Each result is marked as live or offline.
+- **Registration**: registers the commission with the Rust service and, optionally, reserves workshop capacity with the Kotlin service. If only the workshop reservation fails, the registered commission is retained.
+- **Aftercare**: requests a repair estimate, opens a repair ticket with the C# service, and displays the ticket history. Verification seals are kept only in memory.
+- **Tracking**: retrieves individual workshop and repair records by reference and saves the customer's commissions and drafts on the current device.
+- **Resilience**: requests time out after five seconds. Read-only design estimates fall back independently when a service is unavailable, while validation errors remain visible. Offline commissions and repairs can be saved as local drafts; the browser never creates a simulated registration.
+
+All requests use the same-origin `/studio-api` gateway in Docker Compose and Kubernetes. The gateway exposes only the customer operations used by the studio; it does not expose collection listings or workshop transition endpoints. The Vite development server provides the same routes.
+
+### Local development
+
+```bash
+cd web/commission-studio
+npm ci
+npm run dev
+# open the local address printed by Vite (usually http://localhost:5173/)
+```
+
+Start the backend services on their documented ports first. To use different addresses, set `ATELIER_URL`, `GEMOLOGY_URL`, `RING_ATELIER_URL`, and `AFTERCARE_URL` when starting Vite.
+
+```bash
+cd web/commission-studio
+npm test
+npm run build
+```
+
+The production build is written to the root `commission-studio/` directory and committed so that branch-based GitHub Pages publishes it with the storefront. Commit rebuilt files whenever the studio source changes. On GitHub Pages the studio starts in offline mode. Customers can connect a deployed gateway through **Atelier connection**, or the build can set `VITE_STUDIO_GATEWAY`, for example `https://silvercloud.example.com/studio-api`. The bundled gateway allows cross-origin requests from `https://natalia-79.github.io`.
+
+With the backend services already built, run the live integration tests using:
+
+```bash
+bash scripts/test-studio-integration.sh
+```
+
+### Containers and Kubernetes
+
+```bash
+docker compose up --build
+# Studio through the main storefront: http://localhost:8080/commission-studio/
+# Dedicated studio container:          http://localhost:8081/commission-studio/
+```
+
+The dedicated non-root Nginx image is built from `web/commission-studio/Dockerfile` with the repository root as context. Kubernetes deploys `commission-studio` with the other base manifests:
+
+```bash
+kubectl apply -k k8s/base
+```
+
+The Kubernetes Ingress routes `/commission-studio` and `/studio-api` on `silvercloud.local` to this service. Build and publish or load the image `ghcr.io/natalia-79/silver-cloud-commission-studio:latest` before applying the manifests.
+
 ## Database, Containers & Kubernetes
 
 - **PostgreSQL schema & seed data** (`db/migrations/001_atelier_schema.sql`, `db/seeds/001_silver_cloud_seed.sql`): relational tables for precious metals, gemstones, catalog pieces, bespoke commissions, and hallmark certificates with constraints, indexes, and `updated_at` triggers.
@@ -432,6 +485,8 @@ silver-cloud-jewelry/
 ├── assets/
 │   ├── favicon.svg
 │   └── images/           # Product, occasion, hero, lookbook and logo SVGs
+├── web/commission-studio/ # React Bespoke Commission Studio source and tests
+├── commission-studio/    # Built studio published with the static storefront
 ├── services/
 │   ├── atelier-api/      # Rust valuation & commission HTTP service + tests
 │   ├── concierge-service/ # C# .NET 8 salon concierge & armored vault delivery API + tests
@@ -476,6 +531,7 @@ scripts\dev.bat
 ```bash
 docker compose up --build
 # Storefront: http://localhost:8080
+# Bespoke Commission Studio: http://localhost:8081/commission-studio/
 # Atelier API: http://localhost:8088/healthz
 # Concierge service: http://localhost:8090/health
 # Provenance ledger: http://localhost:8092/healthz
