@@ -1,0 +1,120 @@
+name: Silver Cloud Commission Studio
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  commission-studio:
+    name: React Commission Studio (Test, Build & Integrate)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/commission-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/commission-studio/package-lock.json
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Type-check and run unit tests
+        run: |
+          npm run typecheck
+          npx vitest run --exclude tests/integration.test.ts
+      - name: Build and verify the published static bundle
+        run: |
+          npm run build
+          cd ../..
+          git diff --exit-code -- commission-studio
+          changed="$(git status --porcelain -- commission-studio)"
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            echo "Commit the rebuilt commission-studio bundle." >&2
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build Rust valuation service
+        working-directory: services/atelier-api
+        run: cargo build
+      - name: Build Kotlin ring atelier
+        working-directory: services/ring-atelier
+        run: gradle installDist --no-daemon --console=plain
+      - name: Build C# aftercare service
+        working-directory: services/aftercare-claims
+        run: dotnet build src/SilverCloud.Aftercare.Api --configuration Release
+      - name: Run integration tests against all four services
+        working-directory: .
+        run: |
+          bash -n scripts/test-studio-integration.sh
+          bash scripts/test-studio-integration.sh
+
+  commission-studio-containers:
+    name: Commission Studio Containers & Kubernetes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate deployment manifests
+        run: |
+          docker compose config --quiet
+          kubectl kustomize k8s/base > /tmp/silver-cloud-kustomize.yaml
+          python3 - <<'PY'
+          import yaml
+          with open("/tmp/silver-cloud-kustomize.yaml", encoding="utf-8") as f:
+              docs = [d for d in yaml.safe_load_all(f) if d]
+          services = {d["metadata"]["name"] for d in docs if d["kind"] == "Service"}
+          routes = {}
+          for d in docs:
+              if d["kind"] == "Ingress":
+                  for rule in d["spec"]["rules"]:
+                      for path in rule["http"]["paths"]:
+                          name = path["backend"]["service"]["name"]
+                          assert name in services, name
+                          routes[path["path"]] = name
+          assert routes["/commission-studio"] == "commission-studio"
+          assert routes["/studio-api"] == "commission-studio"
+          PY
+      - name: Build studio and storefront images
+        run: |
+          docker build -f web/commission-studio/Dockerfile -t silver-cloud-commission-studio:ci .
+          docker build -t silver-cloud-web:ci .
+      - name: Smoke-test containers without backend services
+        run: |
+          set -euo pipefail
+          trap 'docker logs studio-ci || true; docker logs web-ci || true; docker rm -f studio-ci web-ci >/dev/null 2>&1 || true; docker network rm studio-ci >/dev/null 2>&1 || true' EXIT
+          docker network create studio-ci
+          docker run -d --name studio-ci --network studio-ci --network-alias commission-studio --read-only --tmpfs /tmp -p 18081:8080 silver-cloud-commission-studio:ci
+          docker run -d --name web-ci --network studio-ci -p 18080:8080 silver-cloud-web:ci
+          for port in 18080 18081; do
+            for _ in $(seq 1 30); do
+              if curl -fsS "http://127.0.0.1:$port/commission-studio/" >/dev/null 2>&1; then break; fi
+              sleep 1
+            done
+            curl -fsS "http://127.0.0.1:$port/" >/dev/null
+            curl -fsS "http://127.0.0.1:$port/commission-studio/" | grep -q "Bespoke Commission Studio"
+            status="$(curl -s -o /tmp/studio-response.json -w '%{http_code}' "http://127.0.0.1:$port/studio-api/health/valuation")"
+            test "$status" = "503"
+            grep -q "atelier service unavailable" /tmp/studio-response.json
+          done

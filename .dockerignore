@@ -1,0 +1,11 @@
+.git
+.github
+**/.git
+**/node_modules
+**/target
+**/bin
+**/obj
+**/__pycache__
+**/.env
+**/.env.*
+**/build

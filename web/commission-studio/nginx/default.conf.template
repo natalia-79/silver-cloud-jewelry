@@ -1,0 +1,443 @@
+map $http_origin $studio_cors_origin {
+    default "";
+    "https://natalia-79.github.io" $http_origin;
+}
+
+server {
+    listen 8080;
+    server_name _;
+    resolver __STUDIO_DNS__ valid=10s ipv6=off;
+    resolver_timeout 3s;
+
+    root /usr/share/nginx/html;
+    index index.html;
+    client_max_body_size 64k;
+
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    include /etc/nginx/snippets/studio-headers.conf;
+
+    location = /studio-healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location = /studio-api/api/v1/valuations {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+
+        set $studio_allow 0;
+        if ($request_method = POST) { set $studio_allow 1; }
+        if ($studio_allow = 0) { return 405; }
+        set $studio_upstream atelier-api:8088;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/api/v1/commissions {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+
+        set $studio_allow 0;
+        if ($request_method = POST) { set $studio_allow 1; }
+        if ($studio_allow = 0) { return 405; }
+        set $studio_upstream atelier-api:8088;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/api/v1/gemology/valuate {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+
+        set $studio_allow 0;
+        if ($request_method = POST) { set $studio_allow 1; }
+        if ($studio_allow = 0) { return 405; }
+        set $studio_upstream bespoke-gemology:8094;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/api/v1/sizing/convert {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+
+        set $studio_allow 0;
+        if ($request_method = POST) { set $studio_allow 1; }
+        if ($studio_allow = 0) { return 405; }
+        set $studio_upstream ring-atelier:8096;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/api/v1/engraving/validate {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+
+        set $studio_allow 0;
+        if ($request_method = POST) { set $studio_allow 1; }
+        if ($studio_allow = 0) { return 405; }
+        set $studio_upstream ring-atelier:8096;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/api/v1/production/estimate {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+
+        set $studio_allow 0;
+        if ($request_method = POST) { set $studio_allow 1; }
+        if ($studio_allow = 0) { return 405; }
+        set $studio_upstream ring-atelier:8096;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/api/v1/production/commissions {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+
+        set $studio_allow 0;
+        if ($request_method = POST) { set $studio_allow 1; }
+        if ($studio_allow = 0) { return 405; }
+        set $studio_upstream ring-atelier:8096;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/api/v1/aftercare/estimates {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+
+        set $studio_allow 0;
+        if ($request_method = POST) { set $studio_allow 1; }
+        if ($studio_allow = 0) { return 405; }
+        set $studio_upstream aftercare-claims:8098;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/api/v1/aftercare/tickets {
+        if ($request_method = OPTIONS) {
+            return 204;
+        }
+
+        set $studio_allow 0;
+        if ($request_method = POST) { set $studio_allow 1; }
+        if ($studio_allow = 0) { return 405; }
+        set $studio_upstream aftercare-claims:8098;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location ~ "^/studio-api/api/v1/production/commissions/[A-Z0-9-]+$" {
+        if ($request_method = OPTIONS) { return 204; }
+        if ($request_method != GET) { return 405; }
+        set $studio_upstream ring-atelier:8096;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location ~ "^/studio-api/api/v1/aftercare/tickets/[A-Z0-9-]+$" {
+        if ($request_method = OPTIONS) { return 204; }
+        if ($request_method != GET) { return 405; }
+        set $studio_upstream aftercare-claims:8098;
+        rewrite ^/studio-api(/.*)$ $1 break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/health/valuation {
+        if ($request_method = OPTIONS) { return 204; }
+        if ($request_method != GET) { return 405; }
+        set $studio_upstream atelier-api:8088;
+        rewrite ^ /healthz break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/health/gemology {
+        if ($request_method = OPTIONS) { return 204; }
+        if ($request_method != GET) { return 405; }
+        set $studio_upstream bespoke-gemology:8094;
+        rewrite ^ /healthz break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/health/ring {
+        if ($request_method = OPTIONS) { return 204; }
+        if ($request_method != GET) { return 405; }
+        set $studio_upstream ring-atelier:8096;
+        rewrite ^ /healthz break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location = /studio-api/health/aftercare {
+        if ($request_method = OPTIONS) { return 204; }
+        if ($request_method != GET) { return 405; }
+        set $studio_upstream aftercare-claims:8098;
+        rewrite ^ /health break;
+        proxy_pass http://$studio_upstream;
+
+        error_page 502 503 504 @gateway_unavailable;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 3s;
+        proxy_send_timeout 10s;
+        proxy_read_timeout 10s;
+        proxy_next_upstream off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Methods;
+        proxy_hide_header Access-Control-Allow-Headers;
+        include /etc/nginx/snippets/studio-headers.conf;
+
+    }
+
+    location /studio-api/ {
+        default_type application/json;
+        return 404 '{"error":"route not available through the studio gateway"}';
+    }
+
+    location @gateway_unavailable {
+        default_type application/json;
+        include /etc/nginx/snippets/studio-headers.conf;
+        return 503 '{"error":"atelier service unavailable"}';
+    }
+
+    location = /commission-studio/index.html {
+        include /etc/nginx/snippets/studio-headers.conf;
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
+    location /commission-studio/bundle/ {
+        include /etc/nginx/snippets/studio-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

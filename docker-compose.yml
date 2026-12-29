@@ -73,6 +73,23 @@ services:
       - "8098:8098"
     restart: unless-stopped
 
+  commission-studio:
+    build:
+      context: .
+      dockerfile: web/commission-studio/Dockerfile
+    depends_on:
+      atelier-api:
+        condition: service_started
+      bespoke-gemology:
+        condition: service_started
+      ring-atelier:
+        condition: service_started
+      aftercare-claims:
+        condition: service_started
+    ports:
+      - "8081:8080"
+    restart: unless-stopped
+
   web:
     build:
       context: .

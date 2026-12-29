@@ -66,4 +66,11 @@ for f in "$ROOT_DIR"/k8s/base/*.yaml "$ROOT_DIR/docker-compose.yml"; do
   test -s "$f"
 done
 
+if command -v npm >/dev/null 2>&1 && [ -d "$ROOT_DIR/web/commission-studio/node_modules" ]; then
+  echo "Running React Commission Studio tests..."
+  (cd "$ROOT_DIR/web/commission-studio" && npm run typecheck && npm test && npm run build)
+else
+  echo "Commission Studio dependencies not installed; run npm ci in web/commission-studio."
+fi
+
 echo "All Silver Cloud checks passed."

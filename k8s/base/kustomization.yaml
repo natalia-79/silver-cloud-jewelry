@@ -12,3 +12,5 @@ resources:
   - aftercare-deployment.yaml
   - web-deployment.yaml
   - ingress.yaml
+  - commission-studio-deployment.yaml
+  - commission-studio-ingress.yaml
