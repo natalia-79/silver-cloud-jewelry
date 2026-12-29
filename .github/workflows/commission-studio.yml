@@ -106,7 +106,7 @@ jobs:
           trap 'docker logs studio-ci || true; docker logs web-ci || true; docker rm -f studio-ci web-ci >/dev/null 2>&1 || true; docker network rm studio-ci >/dev/null 2>&1 || true' EXIT
           docker network create studio-ci
           docker run -d --name studio-ci --network studio-ci --network-alias commission-studio --read-only --tmpfs /tmp -p 18081:8080 silver-cloud-commission-studio:ci
-          docker run -d --name web-ci --network studio-ci -p 18080:8080 silver-cloud-web:ci
+          docker run -d --name web-ci --network studio-ci --add-host atelier-api:127.0.0.1 -p 18080:8080 silver-cloud-web:ci
           for port in 18080 18081; do
             for _ in $(seq 1 30); do
               if curl -fsS "http://127.0.0.1:$port/commission-studio/" >/dev/null 2>&1; then break; fi
