@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -11,6 +11,9 @@ use crate::domain::{
     ValuationBreakdown, ValuationRequest,
 };
 use crate::json::{escape_json, parse_flat_object, JsonValue};
+use crate::repository::{
+    CommissionRepository, InMemoryCommissionRepository, NewCommission, StoreError,
+};
 
 #[derive(Debug, Clone)]
 pub struct CommissionRecord {
@@ -31,9 +34,20 @@ pub struct CommissionRecord {
     pub created_epoch_secs: u64,
 }
 
-#[derive(Default)]
 pub struct AppState {
-    pub commissions: Mutex<Vec<CommissionRecord>>,
+    pub repository: Arc<dyn CommissionRepository>,
+}
+
+impl Default for AppState {
+    fn default() -> Self {
+        Self::new(Arc::new(InMemoryCommissionRepository::default()))
+    }
+}
+
+impl AppState {
+    pub fn new(repository: Arc<dyn CommissionRepository>) -> Self {
+        Self { repository }
+    }
 }
 
 pub fn serve_listener(listener: TcpListener, state: Arc<AppState>) {
@@ -66,12 +80,30 @@ pub fn handle_connection(mut stream: TcpStream, state: &AppState) -> std::io::Re
     let target = parts[1];
 
     let mut content_length: usize = 0;
+    let mut idempotency_key: Option<String> = None;
     loop {
         let mut header = String::new();
         if reader.read_line(&mut header)? == 0 || header == "\r\n" || header == "\n" {
             break;
         }
         if let Some((k, v)) = header.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("idempotency-key") {
+                let key = v.trim();
+                let valid = !key.is_empty()
+                    && key.len() <= 128
+                    && key.bytes().all(|b| {
+                        b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b':')
+                    });
+                if idempotency_key.is_some() || !valid {
+                    return write_response(
+                        &mut stream,
+                        400,
+                        "Bad Request",
+                        &error_json("Idempotency-Key must be a single header containing 1 to 128 letters, digits, '-', '_', '.', or ':'"),
+                    );
+                }
+                idempotency_key = Some(key.to_string());
+            }
             if k.trim().eq_ignore_ascii_case("content-length") {
                 content_length = v.trim().parse::<usize>().unwrap_or(0);
             }
@@ -93,11 +125,18 @@ pub fn handle_connection(mut stream: TcpStream, state: &AppState) -> std::io::Re
     }
     let body = String::from_utf8_lossy(&body_buf);
 
-    let (status, reason, payload) = route_request(method, target, &body, state);
+    let (status, reason, payload) =
+        route_request_with_key(method, target, &body, state, idempotency_key.as_deref());
     write_response(&mut stream, status, reason, &payload)
 }
 
-fn route_request(method: &str, target: &str, body: &str, state: &AppState) -> (u16, &'static str, String) {
+fn route_request_with_key(
+    method: &str,
+    target: &str,
+    body: &str,
+    state: &AppState,
+    idempotency_key: Option<&str>,
+) -> (u16, &'static str, String) {
     if method == "OPTIONS" {
         return (204, "No Content", String::new());
     }
@@ -111,11 +150,14 @@ fn route_request(method: &str, target: &str, body: &str, state: &AppState) -> (u
             "OK",
             r#"{"status":"ok","service":"silver-cloud-atelier-api","version":"0.1.0"}"#.to_string(),
         ),
-        ("GET", "/readyz") => (
-            200,
-            "OK",
-            r#"{"status":"ready","engine":"bespoke-valuation-v1"}"#.to_string(),
-        ),
+        ("GET", "/readyz") => match state.repository.check() {
+            Ok(()) => (
+                200,
+                "OK",
+                r#"{"status":"ready","engine":"bespoke-valuation-v1"}"#.to_string(),
+            ),
+            Err(err) => storage_error(err),
+        },
         ("GET", "/api/v1/materials") => (200, "OK", materials_json()),
         ("GET", "/api/v1/catalog") => (200, "OK", catalog_json(&query)),
         ("POST", "/api/v1/valuations") => match parse_valuation_payload(body) {
@@ -125,23 +167,57 @@ fn route_request(method: &str, target: &str, body: &str, state: &AppState) -> (u
             },
             Err(msg) => (400, "Bad Request", error_json(&msg)),
         },
-        ("POST", "/api/v1/commissions") => match create_commission(body, state) {
-            Ok(rec) => (201, "Created", commission_json(&rec)),
-            Err(msg) => (400, "Bad Request", error_json(&msg)),
+        ("POST", "/api/v1/commissions") => {
+            match build_commission(body) {
+                Err(msg) => (400, "Bad Request", error_json(&msg)),
+                Ok(commission) => match state.repository.create(commission, idempotency_key) {
+                    Ok(saved) => (201, "Created", commission_json(&saved.record)),
+                    Err(err) => storage_error(err),
+                },
+            }
+        }
+        ("GET", "/api/v1/commissions") => match state.repository.list() {
+            Ok(records) => {
+                let items: Vec<String> = records.iter().map(commission_json).collect();
+                (
+                    200,
+                    "OK",
+                    format!(r#"{{"count":{},"commissions":[{}]}}"#, items.len(), items.join(",")),
+                )
+            }
+            Err(err) => storage_error(err),
         },
-        ("GET", "/api/v1/commissions") => {
-            let guard = state.commissions.lock().expect("commissions mutex poisoned");
-            let items: Vec<String> = guard.iter().map(commission_json).collect();
-            (
-                200,
-                "OK",
-                format!(r#"{{"count":{},"commissions":[{}]}}"#, items.len(), items.join(",")),
-            )
+        ("GET", path) if path.starts_with("/api/v1/commissions/") => {
+            let reference = &path["/api/v1/commissions/".len()..];
+            if reference.is_empty() || reference.contains('/') {
+                (404, "Not Found", error_json("commission not found"))
+            } else {
+                match state.repository.get(reference) {
+                    Ok(Some(record)) => (200, "OK", commission_json(&record)),
+                    Ok(None) => (404, "Not Found", error_json("commission not found")),
+                    Err(err) => storage_error(err),
+                }
+            }
         }
         _ => (
             404,
             "Not Found",
             error_json(&format!("route '{} {}' not found", method, path)),
+        ),
+    }
+}
+
+fn storage_error(err: StoreError) -> (u16, &'static str, String) {
+    match err {
+        StoreError::IdempotencyConflict => (
+            409,
+            "Conflict",
+            error_json("Idempotency-Key was already used for a different commission"),
+        ),
+        StoreError::Unavailable => (
+            503,
+            "Service Unavailable",
+            error_json("commission storage is temporarily unavailable"),
         ),
     }
 }
@@ -198,7 +274,7 @@ fn parse_valuation_payload(body: &str) -> Result<(ValuationRequest, HashMap<Stri
     Ok((req, obj))
 }
 
-fn create_commission(body: &str, state: &AppState) -> Result<CommissionRecord, String> {
+fn build_commission(body: &str) -> Result<NewCommission, String> {
     let (req, obj) = parse_valuation_payload(body)?;
     let client_name = required_str(&obj, "client_name")?;
     let client_email = required_str(&obj, "client_email")?;
@@ -210,15 +286,26 @@ fn create_commission(body: &str, state: &AppState) -> Result<CommissionRecord, S
         return Err("client_email must be a valid email address".to_string());
     }
 
+    if client_name.trim().chars().count() > 120 {
+        return Err("client_name must be 120 characters or fewer".to_string());
+    }
+    if client_email.trim().chars().count() > 160 {
+        return Err("client_email must be 160 characters or fewer".to_string());
+    }
+    if client_name.contains('\0')
+        || client_email.contains('\0')
+        || req.engraving.as_deref().is_some_and(|s| s.contains('\0'))
+    {
+        return Err("commission text must not contain null characters".to_string());
+    }
+
     let breakdown = calculate_valuation(&req)?;
     let epoch = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
 
-    let mut guard = state.commissions.lock().expect("commissions mutex poisoned");
-    let seq = guard.len() + 1;
-    let reference = format!("SC-2026-{:04}", seq);
+    let reference = String::new();
 
     let record = CommissionRecord {
         reference,
@@ -238,8 +325,10 @@ fn create_commission(body: &str, state: &AppState) -> Result<CommissionRecord, S
         created_epoch_secs: epoch,
     };
 
-    guard.push(record.clone());
-    Ok(record)
+    Ok(NewCommission {
+        record,
+        estimated_weight_grams: breakdown.estimated_weight_grams,
+    })
 }
 
 fn required_str(obj: &HashMap<String, JsonValue>, key: &str) -> Result<String, String> {
@@ -397,7 +486,7 @@ fn commission_json(rec: &CommissionRecord) -> String {
 
 fn write_response(stream: &mut TcpStream, status: u16, reason: &str, body: &str) -> std::io::Result<()> {
     let response = format!(
-        "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n{}",
+        "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Idempotency-Key\r\nConnection: close\r\n\r\n{}",
         status,
         reason,
         body.len(),

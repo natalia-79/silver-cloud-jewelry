@@ -30,12 +30,22 @@ spec:
           envFrom:
             - configMapRef:
                 name: atelier-config
+          env:
+            # Optional secret shared by every replica. Without it, commissions are kept in memory.
+            # database-url: postgres://user:password@host:5432/silver_cloud?sslmode=disable
+            - name: ATELIER_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: atelier-db
+                  key: database-url
+                  optional: true
           readinessProbe:
             httpGet:
               path: /readyz
               port: http
             initialDelaySeconds: 3
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /healthz

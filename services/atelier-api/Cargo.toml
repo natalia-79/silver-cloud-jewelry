@@ -16,3 +16,9 @@ path = "src/main.rs"
 lto = true
 codegen-units = 1
 strip = true
+
+[dependencies]
+postgres = "0.19.15"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tokio-postgres-rustls = "0.13"
+webpki-roots = "0.26"

@@ -1,19 +1,23 @@
 # Multi-stage build for the Silver Cloud Rust Atelier Valuation API
+# Build from the repository root:
+#   docker build -f services/atelier-api/Dockerfile -t silver-cloud-atelier-api .
 FROM rust:1.85-slim-bookworm AS builder
 
-WORKDIR /app
-COPY Cargo.toml ./
-COPY src ./src
-COPY tests ./tests
+WORKDIR /build/services/atelier-api
+COPY services/atelier-api/Cargo.toml services/atelier-api/Cargo.lock ./
+COPY services/atelier-api/src ./src
+COPY services/atelier-api/tests ./tests
+COPY db/migrations /build/db/migrations
+COPY db/seeds/001_silver_cloud_seed.sql /build/db/seeds/001_silver_cloud_seed.sql
 
-RUN cargo test --locked 2>/dev/null || cargo test
-RUN cargo build --release
+RUN cargo test --locked
+RUN cargo build --locked --release
 
 FROM debian:bookworm-slim AS runtime
 
 RUN useradd --system --uid 10001 --create-home atelier
 WORKDIR /app
-COPY --from=builder /app/target/release/atelier-api /usr/local/bin/atelier-api
+COPY --from=builder /build/services/atelier-api/target/release/atelier-api /usr/local/bin/atelier-api
 
 USER atelier
 ENV HOST=0.0.0.0
