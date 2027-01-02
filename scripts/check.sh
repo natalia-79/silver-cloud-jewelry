@@ -46,6 +46,7 @@ fi
 echo "[7/8] Checking shell script syntax..."
 bash -n "$ROOT_DIR/scripts/dev.sh"
 bash -n "$ROOT_DIR/scripts/check.sh"
+bash -n "$ROOT_DIR/scripts/migrate-db.sh"
 
 echo "[8/8] Validating SQL & Kubernetes YAML files..."
 test -s "$ROOT_DIR/db/migrations/001_atelier_schema.sql"
@@ -62,6 +63,7 @@ test -s "$ROOT_DIR/db/migrations/006_aftercare_claims.sql"
 test -s "$ROOT_DIR/db/seeds/006_aftercare_claims_seed.sql"
 test -s "$ROOT_DIR/db/migrations/007_aftercare_persistence.sql"
 test -s "$ROOT_DIR/db/seeds/007_aftercare_persistence_seed.sql"
+test -s "$ROOT_DIR/db/migrations/008_commission_persistence.sql"
 for f in "$ROOT_DIR"/k8s/base/*.yaml "$ROOT_DIR/docker-compose.yml"; do
   test -s "$f"
 done

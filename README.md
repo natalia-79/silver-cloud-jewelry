@@ -85,19 +85,20 @@ node tools/gen-editorial.mjs
 
 ## Atelier Valuation & Commission API (Rust)
 
-`services/atelier-api` is a lightweight, zero-dependency Rust HTTP/1.1 service that calculates deterministic bespoke valuations, hallmark previews, lead times, and commission quotes aligned with the storefront catalog.
+`services/atelier-api` is a lightweight Rust HTTP/1.1 service that calculates deterministic bespoke valuations, hallmark previews, lead times, and commission quotes aligned with the storefront catalog.
 
 ### Endpoints
 
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/healthz` | Liveness probe and service metadata |
-| `GET` | `/readyz` | Readiness probe |
+| `GET` | `/readyz` | Readiness probe; returns 503 if commission storage is unavailable |
 | `GET` | `/api/v1/materials` | Precious metals, hallmark codes, gemstones, clarity grades, and delivery tiers |
 | `GET` | `/api/v1/catalog` | Signature catalog pieces (supports `?category=`, `?metal=`, `?gem=`) |
 | `POST` | `/api/v1/valuations` | Computes itemized bespoke appraisal, estimated weight, lead time, and hallmark preview |
 | `POST` | `/api/v1/commissions` | Registers a bespoke commission dossier (`SC-2026-XXXX`) |
 | `GET` | `/api/v1/commissions` | Lists recorded commissions |
+| `GET` | `/api/v1/commissions/{reference}` | Retrieves one commission by its reference |
 
 ### Example valuation request
 
@@ -115,6 +116,65 @@ curl -sS -X POST http://127.0.0.1:8088/api/v1/valuations \
     "delivery_tier": "priority_vault"
   }'
 ```
+
+### Commission storage
+
+Set `ATELIER_DATABASE_URL` to store commissions in PostgreSQL. The service uses an in-memory store only when no database is configured, which is convenient for local development and tests. If PostgreSQL is configured but unavailable, the service fails to start or returns `503 Service Unavailable`; it does not silently switch to memory. `/healthz` remains a liveness probe, while `/readyz` checks database connectivity and the required schema.
+
+Apply migration `001` first. On startup, the service automatically applies migration `008_commission_persistence.sql` if it has not been recorded. Existing commission records are preserved. Multiple service instances share a transactional reference allocator and skip identifiers already assigned to provenance certificates or aftercare pieces.
+
+```bash
+PGHOST=127.0.0.1 PGUSER=atelier PGDATABASE=silver_cloud psql -v ON_ERROR_STOP=1 -f db/migrations/001_atelier_schema.sql
+
+cd services/atelier-api
+ATELIER_DATABASE_URL='postgresql://atelier:atelier_local_dev@127.0.0.1:5432/silver_cloud' cargo run --locked
+```
+
+| Variable | Purpose |
+| --- | --- |
+| `ATELIER_DB` | `postgres` or `memory`. When unset, PostgreSQL is selected if `ATELIER_DATABASE_URL` is present; otherwise memory is used. |
+| `ATELIER_DATABASE_URL` | PostgreSQL URL or libpq key-value connection string. Percent-encode special characters in URL credentials. |
+| `ATELIER_DB_PASSWORD` | Optional password override, useful when supplying credentials separately. |
+| `ATELIER_DB_AUTO_MIGRATE` | Defaults to `true`. Set to `false` if database administrators apply migrations separately and the service has no DDL permissions. |
+| `ATELIER_DB_CA_FILE` | Optional PEM certificate bundle for a private database certificate authority; requires `sslmode=require`. |
+
+Add `?sslmode=require` to the database URL to require TLS with certificate and hostname verification. By default, connections use the private network without TLS, as in Docker Compose. Restrict commission listing and lookup to trusted atelier staff; the public Commission Studio gateway permits only commission creation.
+
+Send an optional `Idempotency-Key` header with `POST /api/v1/commissions` to make retries safe:
+
+```bash
+curl -sS -X POST http://127.0.0.1:8088/api/v1/commissions \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: commission-clara-001' \
+  -d '{"client_name":"Clara Vance","client_email":"clara@example.com","piece_type":"ring","metal":"platinum","gemstone":"moonstone","carat_weight":1.5}'
+```
+
+The key must contain 1–128 ASCII letters, digits, `-`, `_`, `.`, or `:`. Retrying the same key and commission returns the original record with status `201`; reusing the key for a different commission returns `409 Conflict`. Keys do not expire. Without a key, each request creates a new commission.
+
+For manual migration of an existing database, run the following from the repository root:
+
+```bash
+DATABASE_URL='postgresql://atelier:atelier_local_dev@127.0.0.1:5432/silver_cloud' bash scripts/migrate-db.sh
+
+# Windows
+scripts\migrate-db.bat
+```
+
+The Atelier API container is built from the repository root so that it includes the shared migration:
+
+```bash
+docker build -f services/atelier-api/Dockerfile -t silver-cloud-atelier-api .
+```
+
+Run the Rust tests against a disposable PostgreSQL database to include persistence tests. The database user must be able to create and drop isolated test databases:
+
+```bash
+cd services/atelier-api
+ATELIER_TEST_DATABASE_URL='postgresql://atelier:atelier_local_dev@127.0.0.1:5432/silver_cloud' \
+ATELIER_REQUIRE_POSTGRES_TESTS=1 cargo test --locked
+```
+
+Without `ATELIER_TEST_DATABASE_URL`, the PostgreSQL-specific tests are skipped and the in-memory tests still run.
 
 ## Concierge & Armored Vault Delivery Service (C# .NET 8)
 
@@ -467,8 +527,19 @@ The Kubernetes Ingress routes `/commission-studio` and `/studio-api` on `silverc
 - **Ring atelier schema migration 005** (`db/migrations/005_ring_atelier.sql`, `db/seeds/005_ring_atelier_seed.sql`): `ring_size_chart`, `engraving_fonts`, `metal_engraving_profiles`, `workshop_stages`, `production_commissions`, `production_stage_allocations`, and the `v_workshop_stage_load` view, with quarter-size, reference-format, priority, and date-order constraints, indexes, an `updated_at` trigger, and idempotent chart, profile, stage, commission, and stage-allocation seed rows.
 - **Aftercare schema migration 006** (`db/migrations/006_aftercare_claims.sql`, `db/seeds/006_aftercare_claims_seed.sql`): `aftercare_registered_pieces`, `aftercare_repair_operations`, `aftercare_metal_multipliers`, `aftercare_repair_tickets`, `aftercare_estimate_lines`, `aftercare_ticket_events`, and the `v_aftercare_sla_status` view, with certificate and ticket reference formats, seal, issue type, lifecycle status, and amount-balance constraints, a partial unique index allowing one open ticket per piece and issue, an `updated_at` trigger, and idempotent operation, multiplier, registered-piece, ticket, estimate-line, and lifecycle-event seed rows.
 - **Aftercare persistence migration 007** (`db/migrations/007_aftercare_persistence.sql`, `db/seeds/007_aftercare_persistence_seed.sql`): adds `estimate_snapshot` (the full priced estimate and eligibility decision as issued) and `approval_paused_on` (when the SLA clock paused for client approval) to `aftercare_repair_tickets`, and `line_no` to `aftercare_estimate_lines` so line order is preserved and an operation can be quoted more than once. Includes check constraints, supporting indexes, a trigger that numbers lines for writers that omit `line_no`, and a repeatable seed that records the approval pause for seeded tickets awaiting client approval.
-- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), the Go Provenance Ledger (`:8092`), the Python Bespoke Gemology Engine (`:8094`), the Kotlin Ring Atelier service (`:8096`), the C# Aftercare Claims service (`:8098`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001 through 007. The Aftercare Claims service connects to PostgreSQL (`AFTERCARE_DB=postgres`) once the database is healthy; set `AFTERCARE_DB=memory` to run it with the in-memory store.
+- **Commission persistence migration 008** (`db/migrations/008_commission_persistence.sql`): adds original quote details and idempotency keys to `bespoke_commissions`, together with a transactional commission reference counter. The Rust Atelier API applies this migration automatically, and `scripts/migrate-db.sh` or `scripts/migrate-db.bat` can apply it manually.
+- **Docker Compose** (`docker-compose.yml`): runs the Nginx storefront (`:8080`, reverse-proxying `/api/` to the Atelier API), the Rust Atelier API (`:8088`), the C# Concierge service (`:8090`), the Go Provenance Ledger (`:8092`), the Python Bespoke Gemology Engine (`:8094`), the Kotlin Ring Atelier service (`:8096`), the C# Aftercare Claims service (`:8098`), and PostgreSQL 17 (`:5432`) with automatic schema and seed initialization for migrations 001 through 008. The Atelier API stores commissions in PostgreSQL by default; existing volumes are upgraded automatically when the service starts. Set `ATELIER_DB=memory` to use its in-memory store. The Aftercare Claims service connects to PostgreSQL (`AFTERCARE_DB=postgres`) once the database is healthy; set `AFTERCARE_DB=memory` to run it with the in-memory store.
 - **Kubernetes Kustomize** (`k8s/base/`): production-ready manifests with non-root security contexts, readiness/liveness probes, resource limits, Services, and Nginx Ingress routing. `/api/v1/salons`, `/api/v1/appointments`, `/api/v1/deliveries`, and `/concierge` are sent to the Concierge service on port 8090; `/api/v1/certificates` and `/api/v1/ledger` route to the Provenance Ledger on port 8092; `/api/v1/gemology` and `/api/v1/appraisals` route to the Bespoke Gemology Engine on port 8094; `/api/v1/sizing`, `/api/v1/engraving`, and `/api/v1/production` route to the Ring Atelier service on port 8096; `/api/v1/aftercare` routes to the Aftercare Claims service on port 8098; the Aftercare Claims deployment reads an optional `aftercare-db` secret (`connection-string` for the service, `database-url` for a `postgres://` URL used by its init container, which waits until migrations 006 and 007 are present) and uses `/ready` for readiness; remaining `/api` traffic stays with the Atelier API.
+
+To share persistent commissions between both Atelier API replicas on Kubernetes, first initialize migration `001`, then create the `atelier-db` Secret and restart the deployment:
+
+```bash
+kubectl -n silver-cloud create secret generic atelier-db \
+  --from-literal=database-url='postgresql://atelier:replace-with-password@postgres:5432/silver_cloud'
+kubectl -n silver-cloud rollout restart deployment/atelier-api
+```
+
+Without this optional Secret, each Atelier API replica uses its own in-memory store.
 
 ## Project structure
 

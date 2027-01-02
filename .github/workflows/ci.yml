@@ -10,16 +10,46 @@ jobs:
   atelier-api-rust:
     name: Rust Atelier API (Build & Test)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: silver_cloud
+          POSTGRES_USER: atelier
+          POSTGRES_PASSWORD: atelier_local_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U atelier -d silver_cloud"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ATELIER_TEST_DATABASE_URL: "postgresql://atelier:atelier_local_dev@localhost:5432/silver_cloud"
+      ATELIER_REQUIRE_POSTGRES_TESTS: "1"
     defaults:
       run:
         working-directory: services/atelier-api
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Run unit and integration tests
-        run: cargo test --verbose
+      - name: Run unit and PostgreSQL integration tests
+        run: cargo test --locked --verbose
       - name: Build release binary
-        run: cargo build --release
+        run: cargo build --locked --release
+      - name: Verify commission persistence across service restarts
+        working-directory: .
+        env:
+          PGHOST: localhost
+          PGUSER: atelier
+          PGPASSWORD: atelier_local_dev
+          PGDATABASE: silver_cloud
+          DATABASE_URL: "postgresql://atelier:atelier_local_dev@localhost:5432/silver_cloud"
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -q -f db/migrations/001_atelier_schema.sql
+          bash scripts/migrate-db.sh
+          bash scripts/migrate-db.sh
+          python3 scripts/test-atelier-persistence.py
 
   concierge-service-dotnet:
     name: C# Concierge Service (Build & Test)
@@ -195,6 +225,7 @@ jobs:
         run: |
           bash -n scripts/dev.sh
           bash -n scripts/check.sh
+          bash -n scripts/migrate-db.sh
       - name: Validate YAML manifests
         run: |
           python3 -c '
@@ -222,3 +253,4 @@ jobs:
           test -s db/seeds/006_aftercare_claims_seed.sql
           test -s db/migrations/007_aftercare_persistence.sql
           test -s db/seeds/007_aftercare_persistence_seed.sql
+          test -s db/migrations/008_commission_persistence.sql
